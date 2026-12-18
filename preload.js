@@ -20,9 +20,6 @@ contextBridge.exposeInMainWorld('api', {
 	// Recibe la señal de volver a settings cuando completa todos los ciclos
 	volverASettings: (callback) => ipcRenderer.on('volver-a-settings', () => callback()),
 
-	//Obtiene la APO key de Giphy de forma segura
-	obtenerGiphyKey: () => ipcRenderer.invoke('obtener-giphy-key'),
-
 	// Busca GIFs desde el proceso principal
 	buscarGiphy: (query, tipo) => ipcRenderer.invoke('buscar-giphy', { query, tipo }),
 

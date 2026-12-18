@@ -4,9 +4,12 @@ const {app, BrowserWindow, ipcMain, Notification, desktopCapturer, session} = re
 const path = require('path')
 //* Permite leer y escribir archivos en el disco
 const fs = require('fs')
-//* Carga las variables de entorno del archivo.env
-require('dotenv').config()
-console.log('GIPHY KEY cargada:', process.env.GIPHY_API_KEY)
+//* Carga las variables de entorno del archivo .env
+//  Busca junto al código (npm start) y junto al instalador (versión empaquetada)
+const rutasEnv = [path.join(__dirname, '.env')]
+if (process.resourcesPath) rutasEnv.push(path.join(process.resourcesPath, '.env'))
+const rutaEnv = rutasEnv.find(ruta => fs.existsSync(ruta))
+if (rutaEnv) require('dotenv').config({ path: rutaEnv, quiet: true })
 //* Referencia a la ventana del blocker
 let blockerWin = null;
 let mainWin = null;
@@ -163,19 +166,23 @@ ipcMain.handle('cargar-config', () =>{
 //* Busca GIFs en Giphy desde el proceso principal
 ipcMain.handle('buscar-giphy', async (event, { query, tipo }) => {
     try {
-        const apiKey = process.env.GIPHY_API_KEY || '1q8GrEJgcFFbrUeu8qJGRQE5XgPAwAe6'
-        const url = `https://api.giphy.com/v1/${tipo}/search?api_key=${apiKey}&q=${encodeURIComponent(query)}&limit=24&rating=g`
+        // La clave vive solo en el archivo .env, nunca en el código ni en el renderer
+        const apiKey = process.env.GIPHY_API_KEY
+        if (!apiKey) {
+            console.error('Giphy: falta GIPHY_API_KEY en el archivo .env')
+            return null
+        }
+        // Solo se permiten los dos tipos que usa la app y una búsqueda de texto razonable
+        if (tipo !== 'gifs' && tipo !== 'stickers') return null
+        if (typeof query !== 'string' || !query.trim()) return null
+
+        const url = `https://api.giphy.com/v1/${tipo}/search?api_key=${encodeURIComponent(apiKey)}&q=${encodeURIComponent(query.slice(0, 100))}&limit=24&rating=g`
         const response = await fetch(url)
         const datos = await response.json()
         return datos
     } catch (error) {
         return null
     }
-})
-
-//* Devuelve la API key de Giphy al renderer de forma segura
-ipcMain.handle('obtener-giphy-key', ()=>{
-	return process.env.GIPHY_API_KEY 
 })
 
 const { dialog } = require('electron')
@@ -188,6 +195,19 @@ if (!fs.existsSync(rutaCustom)) {
     fs.mkdirSync(rutaCustom, { recursive: true })
 }
 
+const EXTENSIONES_IMAGEN = ['.png', '.jpg', '.jpeg', '.gif', '.webp']
+const MAX_BYTES_IMAGEN = 15 * 1024 * 1024 // 15 MB por imagen
+
+// Última ruta que el usuario eligió en el explorador: es la única que se acepta copiar
+let rutaImagenElegida = null
+
+// Convierte un nombre en una ruta dentro de custom-images (o null si intenta salirse de ahí)
+function rutaDentroDeCustom(nombre) {
+    if (typeof nombre !== 'string') return null
+    const ruta = path.join(rutaCustom, path.basename(nombre))
+    return path.dirname(ruta) === rutaCustom ? ruta : null
+}
+
 // Abre el explorador de archivos
 ipcMain.handle('seleccionar-imagen-custom', async () => {
     const resultado = await dialog.showOpenDialog({
@@ -197,15 +217,25 @@ ipcMain.handle('seleccionar-imagen-custom', async () => {
         ]
     })
     if (resultado.canceled) return null
-    return resultado.filePaths[0]
+    rutaImagenElegida = resultado.filePaths[0]
+    return rutaImagenElegida
 })
 
 // Copia la imagen elegida a la carpeta de datos
 ipcMain.handle('guardar-imagen-custom', async (event, rutaOrigen) => {
     try {
-        const nombre = `custom-${Date.now()}${path.extname(rutaOrigen)}`
-        const rutaDestino = path.join(rutaCustom, nombre)
-        fs.copyFileSync(rutaOrigen, rutaDestino)
+        // Solo se copia lo que el usuario acaba de elegir en el explorador
+        if (typeof rutaOrigen !== 'string' || rutaOrigen !== rutaImagenElegida) return null
+        rutaImagenElegida = null
+
+        const extension = path.extname(rutaOrigen).toLowerCase()
+        if (!EXTENSIONES_IMAGEN.includes(extension)) return null
+
+        const info = fs.statSync(rutaOrigen)
+        if (!info.isFile() || info.size > MAX_BYTES_IMAGEN) return null
+
+        const nombre = `custom-${Date.now()}${extension}`
+        fs.copyFileSync(rutaOrigen, path.join(rutaCustom, nombre))
         return nombre
     } catch {
         return null
@@ -228,7 +258,8 @@ ipcMain.handle('obtener-imagenes-custom', () => {
 // Elimina una imagen custom
 ipcMain.handle('eliminar-imagen-custom', (event, nombre) => {
     try {
-        const ruta = path.join(rutaCustom, nombre)
+        const ruta = rutaDentroDeCustom(nombre)
+        if (!ruta) return false
         fs.unlinkSync(ruta)
         return true
     } catch {
@@ -247,6 +278,9 @@ if (!fs.existsSync(rutaFonts)) {
 // Descarga fuentes de Google Fonts y las guarda localmente para modo offline
 ipcMain.handle('descargar-fuente', async (event, nombreFuente) => {
     try {
+        // Solo letras, números y espacios: evita nombres como "..\\..\\algo" que escriban fuera de la carpeta
+        if (typeof nombreFuente !== 'string' || !/^[A-Za-z0-9 ]{1,40}$/.test(nombreFuente)) return null
+
         const nombreLimpio = nombreFuente.replace(/\s+/g, '')
         const archivoLocal = path.join(rutaFonts, `${nombreLimpio}.woff2`)
 
