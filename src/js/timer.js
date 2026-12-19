@@ -1079,8 +1079,13 @@ function terminarDescanso() {
 
 window.api.alTerminarDescanso(terminarDescanso)
 
-// BOTÓN TEMPORAL — salta directo al descanso para testear
-document.getElementById('btnSkip').addEventListener('click', () => {
+// BOTÓN DE PRUEBA — salta al final del ciclo actual
+// Solo aparece con npm start; en la app instalada queda oculto
+const btnSkip = document.getElementById('btnSkip')
+window.api.esDesarrollo().then((esDev) => {
+    if (esDev) btnSkip.style.display = ''
+})
+btnSkip.addEventListener('click', () => {
     terminarCiclo()
 })
 

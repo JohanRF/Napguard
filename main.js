@@ -81,6 +81,9 @@ app.whenReady().then(()=>{
 	createWindow();
 })
 
+//* Indica si la app corre en desarrollo (npm start) y no instalada
+ipcMain.handle('es-desarrollo', () => !app.isPackaged)
+
 //*Escucha cuando timer.js quiere guardar la configuracion
 ipcMain.on('guardar-config', (event, config) =>{
 	//Convierte el objeto JS a texto JSON y los escribe en el archivo

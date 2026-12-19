@@ -7,6 +7,8 @@ contextBridge.exposeInMainWorld('api', {
 	guardarConfig: (config) => ipcRenderer.send('guardar-config', config),
 	//Pide la configuracion guardada y la devuelve
 	cargarConfig: () => ipcRenderer.invoke('cargar-config'),
+	//Devuelve true si la app corre con npm start (no instalada)
+	esDesarrollo: () => ipcRenderer.invoke('es-desarrollo'),
 
 	//Zona de funciona paara el blocker.js
 	//Recibe los datos del descanso desde main.js
