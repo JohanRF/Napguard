@@ -1,8 +1,9 @@
 //? 1. VARIABLES GLOBALES
-//Configuracion del usuario:
-let concentracion = 30 // min de concentracion
+//Configuracion del usuario (mismos valores por defecto que configPorDefecto en main.js
+//y que los sliders de timer.html; al arrancar se reemplazan por lo guardado):
+let concentracion = 25 // min de concentracion
 let descanso = 5 // min de descanso corto
-let ciclosTotales = 4 // cantidad de ciclos totales
+let ciclosTotales = 2 // cantidad de ciclos totales
 let personaje = null // Hasta que el usuario elija.
 let modoOscuro = false // Inicio del modo claro.
 
