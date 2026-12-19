@@ -118,36 +118,95 @@ ipcMain.on('abrir-blocker', (event, datos)=>{
         transparent: true,      // Fondo transparente
         skipTaskbar: true,      // No aparece en la barra de tareas
         fullscreen: true, 		// Pantalla completa
+		kiosk: true,            // Modo quiosco: ocupa toda la pantalla y tapa la barra de tareas
+		resizable: false,       // No se puede cambiar de tamaño arrastrando los bordes
+		movable: false,         // No se puede arrastrar
+		minimizable: false,     // No se puede minimizar
+		maximizable: false,
 		focusable: true,
 		webPreferences: {
 			preload: path.join(__dirname, 'preload.js')
 		}
 	})
 
-	//Si el usuario o el sistema cierra la ventana, libera la referencia
 	const ventanaBlocker = blockerWin
+	ventanaBlocker.permitirCierre = false
+
+	//Solo se cierra cuando termina el descanso o con ESC (cerrar-blocker), no con Alt+F4
+	ventanaBlocker.on('close', (evento) => {
+		if (!ventanaBlocker.permitirCierre) evento.preventDefault()
+	})
+
+	//Si pierde el foco (tecla Windows, Alt+Tab...) vuelve a ponerse delante de todo
+	ventanaBlocker.on('blur', () => {
+		setTimeout(() => {
+			if (ventanaBlocker.isDestroyed() || ventanaBlocker.permitirCierre) return
+			ventanaBlocker.setAlwaysOnTop(true, 'screen-saver')
+			ventanaBlocker.moveTop()
+			ventanaBlocker.focus()
+		}, 100)
+	})
+
+	//Si algo la saca de pantalla completa, vuelve a ponerla
+	ventanaBlocker.on('leave-full-screen', () => {
+		if (!ventanaBlocker.isDestroyed() && !ventanaBlocker.permitirCierre) ventanaBlocker.setFullScreen(true)
+	})
+
+	//Red de seguridad: si la pantalla de bloqueo se cuelga o falla, nunca deja
+	//al usuario atrapado; se cierra sola al pasar el tiempo del descanso
+	const segundosDescanso = Number(datos && datos.segundos) || 0
+	const seguroCierre = setTimeout(() => {
+		if (blockerWin === ventanaBlocker) {
+			cerrarBlockerPermitido()
+			avisarDescansoTerminado()
+		}
+	}, (segundosDescanso + 10) * 1000)
+
+	ventanaBlocker.webContents.on('render-process-gone', () => {
+		if (blockerWin === ventanaBlocker) {
+			cerrarBlockerPermitido()
+			avisarDescansoTerminado()
+		}
+	})
+
+	//Cuando la ventana se cierra, libera la referencia
 	ventanaBlocker.on('closed', () => {
+		clearTimeout(seguroCierre)
 		if (blockerWin === ventanaBlocker) blockerWin = null
 	})
 
-	blockerWin.setAlwaysOnTop(true, 'screen-saver')
-	blockerWin.loadFile('src/windows/blocker.html')
+	ventanaBlocker.setAlwaysOnTop(true, 'screen-saver')
+	ventanaBlocker.loadFile('src/windows/blocker.html')
 
 	//Cuando carga envia los datos del descanso al blocker
-	blockerWin.webContents.once('did-finish-load', ()=>{
-		blockerWin.webContents.send('datos-descanso', datos);
+	ventanaBlocker.webContents.once('did-finish-load', ()=>{
+		ventanaBlocker.webContents.send('datos-descanso', datos);
 	})
 })
 
+//* Cierra el blocker de forma permitida (el único camino además de cerrar la app)
+function cerrarBlockerPermitido() {
+	if (blockerWin && !blockerWin.isDestroyed()) {
+		blockerWin.permitirCierre = true
+		blockerWin.close()
+	}
+	blockerWin = null
+}
+
+//* Si se cierra toda la app, el blocker también debe poder cerrarse
+app.on('before-quit', () => {
+	if (blockerWin && !blockerWin.isDestroyed()) blockerWin.permitirCierre = true
+})
+
+//* Avisa al timer que el descanso terminó para que siga con la concentración
+function avisarDescansoTerminado() {
+	if (mainWin && !mainWin.isDestroyed()) mainWin.webContents.send('descanso-terminado')
+}
+
 //* Cierra el blocker cuando termine el descanso
 ipcMain.on('cerrar-blocker', () =>{
-	if (blockerWin) {
-		blockerWin.close();
-		blockerWin = null;
-	}
-
-	// Avisa al timer que el descanso terminó para que siga con la concentración
-	if (mainWin) mainWin.webContents.send('descanso-terminado')
+	cerrarBlockerPermitido()
+	avisarDescansoTerminado()
 })
 
 //* Se completaron todos los ciclos: notifica y trae la ventana al frente
@@ -160,7 +219,7 @@ ipcMain.on('sesion-completada', () =>{
 	})
 	notif.show()
 
-	if (mainWin) {
+	if (mainWin && !mainWin.isDestroyed()) {
 		mainWin.show()
 		mainWin.focus()
 	}
