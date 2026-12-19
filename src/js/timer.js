@@ -1109,8 +1109,11 @@ window.api.esDesarrollo().then((esDev) => {
     if (esDev) btnSkip.style.display = ''
 })
 btnSkip.addEventListener('click', () => {
-    // Solo sirve mientras se está concentrando
-    if (enDescanso || vistaTimer.classList.contains('oculto')) return
+    // Durante un descanso no hace nada
+    if (enDescanso) return
+
+    // El botón está en configuración: prepara la sesión con los valores actuales
+    if (vistaTimer.classList.contains('oculto')) arrancarSesion()
 
     clearInterval(intervalo)
     intervalo = null
