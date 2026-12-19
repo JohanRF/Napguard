@@ -86,8 +86,18 @@ ipcMain.handle('es-desarrollo', () => !app.isPackaged)
 
 //*Escucha cuando timer.js quiere guardar la configuracion
 ipcMain.on('guardar-config', (event, config) =>{
+	if (!config || typeof config !== 'object') return
+
+	//Mezcla con lo ya guardado para que un guardado parcial no borre otros datos
+	let guardado = {}
+	try {
+		guardado = JSON.parse(fs.readFileSync(rutaConfig, 'utf-8'))
+	} catch (error) {
+		guardado = {}
+	}
+
 	//Convierte el objeto JS a texto JSON y los escribe en el archivo
-	fs.writeFileSync(rutaConfig, JSON.stringify(config, null, 2))
+	fs.writeFileSync(rutaConfig, JSON.stringify({ ...guardado, ...config }, null, 2))
 })
 
 //* Abre la ventana del blocker encima de todo

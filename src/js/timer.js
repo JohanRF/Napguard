@@ -112,17 +112,24 @@ function calcularTotal() {
 	totalSesion.textContent = texto;
 }
 
-//? 4. NAVEGACIÓN — cambio entre vistas
-//* Controla que vista se muestra al usuario
-btnEmpezar.addEventListener('click', ()=>{
-	//Guarda la configuracion actual del usuario en el archivo JSON
+//* Guarda TODA la configuración actual (tiempos, modo y diseño del descanso)
+//Usar siempre esta función para que ningún guardado borre configBlocker
+function guardarConfigActual() {
 	window.api.guardarConfig({
 		concentracion: concentracion,
 		descanso: descanso,
 		ciclosTotales: ciclosTotales,
 		personaje: personaje,
-		modoOscuro: modoOscuro
+		modoOscuro: modoOscuro,
+		configBlocker: configBlocker
 	})
+}
+
+//? 4. NAVEGACIÓN — cambio entre vistas
+//* Controla que vista se muestra al usuario
+btnEmpezar.addEventListener('click', ()=>{
+	//Guarda la configuracion actual del usuario en el archivo JSON
+	guardarConfigActual()
 
 	arrancarSesion()
 })
@@ -195,13 +202,7 @@ function toggleModo() {
 	document.getElementById('iconoModoConfig').className = `fa-regular ${iconoClase}`;
 
 	//Guarda el modo actual inmediatamente
-	window.api.guardarConfig({
-		concentracion: concentracion,
-        descanso: descanso,
-        ciclosTotales: ciclosTotales,
-        personaje: personaje,
-        modoOscuro: modoOscuro
-	})
+	guardarConfigActual()
 }
 
 //* Conecta el boton del modo en settings y en timer al mismo funcion
@@ -451,14 +452,7 @@ btnAceptarConfig.addEventListener('click', async () => {
     }
 
     // Persistimos en disco para que no se pierdan las configuraciones
-    window.api.guardarConfig({
-        concentracion: concentracion,
-        descanso: descanso,
-        ciclosTotales: ciclosTotales,
-        personaje: personaje,
-        modoOscuro: modoOscuro,
-        configBlocker: configBlocker
-    })
+    guardarConfigActual()
 
     vistaConfig.classList.add('oculto')
     vistaSettings.classList.remove('oculto')
