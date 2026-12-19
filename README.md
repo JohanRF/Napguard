@@ -40,7 +40,7 @@ Aprender desde cero la arquitectura de procesos de Electron: cómo `main.js` (pr
 Este proyecto está documentado desde su concepción, no solo el código:
 - [`PROJECT_DISCOVERY.md`](./PROJECT_DISCOVERY.md) — problema que resuelve, usuario objetivo, decisiones de producto
 - [`PROJECT_STRUCTURE.md`](./PROJECT_STRUCTURE.md) — mapa completo de archivos y arquitectura
-- [`DEVELOPMENT.md`](./DEVELOPMENT.md) — bitácora de desarrollo sesión por sesión
+- [`DEVELOPMENT_LOG.md`](./DEVELOPMENT_LOG.md) — bitácora de desarrollo sesión por sesión
 
 ## 📌 Estado del proyecto
-En pausa — completado: estructura base, ventana de configuración y timer funcional. La pantalla de bloqueo actual muestra una imagen y tiempo predeterminados. Pendiente: sistema de personalización (imagen/GIF/video propio, posición, color de fondo, font-family) y animación simple entre variantes.
+En desarrollo — completado: configuración de tiempos, timer con ciclos, pantalla de bloqueo personalizable (galería, GIFs/stickers de Giphy, imágenes propias, fondo, texto, fuente, posición y movimiento) y pantalla de sesión completada. Siguiente: aplicar el rediseño aprobado (ventana fija de 960×680, mini ventana y ocultar tiempo).

@@ -21,8 +21,7 @@
     "files": [
       "main.js",
       "preload.js",
-      "src/**/*",
-      "config/**/*"
+      "src/**/*"
     ]
   },
   "devDependencies": {
