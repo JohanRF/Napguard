@@ -25,7 +25,7 @@ const configPorDefecto = {
 	concentracion: 25,
 	descanso: 5,
 	ciclosTotales: 2,
-	personaje: 'gato',
+	personaje: 'animales/gato.png',
 	modoOscuro: false
 }
 

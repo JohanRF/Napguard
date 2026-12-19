@@ -1156,7 +1156,8 @@ async function inicializar() {
 	concentracion = config.concentracion
 	descanso = config.descanso
 	ciclosTotales = config.ciclosTotales
-	personaje = config.personaje
+	//Configs antiguas guardaron solo 'gato' (sin carpeta ni extensión): lo corrige
+	personaje = config.personaje === 'gato' ? 'animales/gato.png' : config.personaje
 	modoOscuro = config.modoOscuro || false 
 
 	// Carga los valores de configBlocker si existen
