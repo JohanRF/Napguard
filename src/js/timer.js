@@ -505,11 +505,16 @@ function actualizarPreview() {
     }
     overlay.style.background = `rgba(${r}, ${g}, ${b}, ${opacidad})`
 
-    // Aplica tamaño de imagen
-    const porcentajes = { grande: '80%', mediano: '50%', pequeno: '25%' }
-    const pct = porcentajes[configBlocker.tamanoImagen] || '50%'
-    previewImg.style.maxWidth = pct
-    previewImg.style.maxHeight = pct
+    // Aplica tamaño de imagen: misma proporción del ancho que en la pantalla real
+    // (blocker.js usa 50vw / 35vw / 20vw)
+    const proporciones = { grande: 0.5, mediano: 0.35, pequeno: 0.2 }
+    const proporcion = proporciones[configBlocker.tamanoImagen] || 0.35
+    const tamanoPx = Math.round(previewCanvas.offsetWidth * proporcion) + 'px'
+    previewImg.style.maxWidth = tamanoPx
+    previewImg.style.maxHeight = tamanoPx
+
+    // Con movimiento, la transición CSS frena la animación y hace girar la imagen al voltearse
+    previewImg.style.transition = configBlocker.movimiento !== 'ninguno' ? 'none' : ''
 
     // Aplica posición de imagen (mapa compartido en posiciones.js)
     aplicarPosicion(previewImg, POSICIONES_IMAGEN, configBlocker.posicion, 'middle-center')
