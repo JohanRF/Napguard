@@ -180,12 +180,6 @@ btnSettings.addEventListener('click', ()=>{
 	vistaSettings.classList.remove('oculto');
 })
 
-//* Volver desde configuración visual
-btnVolverConfig.addEventListener('click', () => {
-    vistaConfig.classList.add('oculto')
-    vistaSettings.classList.remove('oculto')
-})
-
 //? 5. MODO CLARO/OSCURO
 function toggleModo() {
 	//Cambia el valor de la variable
@@ -236,7 +230,6 @@ const selectFuenteTexto = document.getElementById('selectFuenteTexto')
 
 // Función para alternar tabs de configuración
 function cambiarTabConfig(tabActivo, panelActivo) {
-    console.log('cambiarTabConfig ejecutándose para:', tabActivo.id, panelActivo.id);
     [tabConfigFondo, tabConfigTexto].forEach(t => {
         t.classList.remove('active');
     });
@@ -314,7 +307,7 @@ btnOpciones.addEventListener('click', ()=>{
 		document.getElementById('seccionPosicion').classList.remove('desactivado')
 	}
 
-	document.querySelectorAll('.movimientoTIpo').forEach(t =>{
+	document.querySelectorAll('.movimientoTipo').forEach(t =>{
 		t.classList.toggle('selected', t.dataset.tipo === configBlocker.tipoMovimiento);
 	})
 
@@ -746,8 +739,6 @@ tabCustom.addEventListener('click', () => cambiarTab(tabCustom, panelCustom))
 function mostrarCategoria(categoria) {
     const imagenes = imagenesPorCategoria[categoria] || []
 
-    console.log('Categoría recibida:', categoria)
-    console.log('Imágenes encontradas:', imagenes)
 
     // Limpia el grid
     imagenesGrid.innerHTML = ''
@@ -1010,8 +1001,6 @@ btnIniciarPausar.addEventListener('click', ()=>{
             // Resta del total para obtener los segundos restantes
             segundosRestantes = segundosTotales - transcurrido
 
-			console.log('Segundos restantes:', segundosRestantes)
-			
             // Actualiza el reloj visual
             actualizarReloj()
 

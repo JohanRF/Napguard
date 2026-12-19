@@ -127,7 +127,6 @@ window.api.recibirDatosDescanso((datos) => {
             font.load().then((loadedFont) => {
                 document.fonts.add(loadedFont)
                 tiempoEl.style.fontFamily = `'${nombreFamilia}', sans-serif`
-                console.log(`Fuente offline aplicada en blocker: ${nombreFamilia}`)
             }).catch((err) => {
                 console.error(`Error al cargar fuente offline en blocker:`, err)
             })
