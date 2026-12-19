@@ -511,24 +511,8 @@ function actualizarPreview() {
     previewImg.style.maxWidth = pct
     previewImg.style.maxHeight = pct
 
-    // Aplica posición de imagen
-    const posMap = {
-        'top-left':      { top: '0',    left: '0',    right: 'auto', bottom: 'auto', transform: 'none' },
-        'top-center':    { top: '0',    left: '50%',  right: 'auto', bottom: 'auto', transform: 'translateX(-50%)' },
-        'top-right':     { top: '0',    left: 'auto', right: '0',    bottom: 'auto', transform: 'none' },
-        'middle-left':   { top: '50%',  left: '0',    right: 'auto', bottom: 'auto', transform: 'translateY(-50%)' },
-        'middle-center': { top: '50%',  left: '50%',  right: 'auto', bottom: 'auto', transform: 'translate(-50%, -50%)' },
-        'middle-right':  { top: '50%',  left: 'auto', right: '0',    bottom: 'auto', transform: 'translateY(-50%)' },
-        'bottom-left':   { top: 'auto', left: '0',    right: 'auto', bottom: '0',    transform: 'none' },
-        'bottom-center': { top: 'auto', left: '50%',  right: 'auto', bottom: '0',    transform: 'translateX(-50%)' },
-        'bottom-right':  { top: 'auto', left: 'auto', right: '0',    bottom: '0',    transform: 'none' }
-    }
-    const coords = posMap[configBlocker.posicion] || posMap['middle-center']
-    previewImg.style.top = coords.top
-    previewImg.style.left = coords.left
-    previewImg.style.right = coords.right
-    previewImg.style.bottom = coords.bottom
-    previewImg.style.transform = coords.transform
+    // Aplica posición de imagen (mapa compartido en posiciones.js)
+    aplicarPosicion(previewImg, POSICIONES_IMAGEN, configBlocker.posicion, 'middle-center')
 
     // Aplica imagen del personaje seleccionado
     if (!personaje) {
@@ -555,24 +539,8 @@ function actualizarPreview() {
             ? `'${configBlocker.textFont}', monospace`
             : "'Press Start 2P', monospace"
 
-        // Posición del texto
-        const textPosMap = {
-            'top-left':      { top: '2%',  left: '1%',  right: 'auto', bottom: 'auto', transform: 'none' },
-            'top-center':    { top: '2%',  left: '50%', right: 'auto', bottom: 'auto', transform: 'translateX(-50%)' },
-            'top-right':     { top: '2%',  left: 'auto',right: '1%',  bottom: 'auto', transform: 'none' },
-            'middle-left':   { top: '50%', left: '1%',  right: 'auto', bottom: 'auto', transform: 'translateY(-50%)' },
-            'middle-center': { top: '50%', left: '50%', right: 'auto', bottom: 'auto', transform: 'translate(-50%, -50%)' },
-            'middle-right':  { top: '50%', left: 'auto',right: '1%',  bottom: 'auto', transform: 'translateY(-50%)' },
-            'bottom-left':   { top: 'auto',left: '1%',  right: 'auto', bottom: '2%',  transform: 'none' },
-            'bottom-center': { top: 'auto',left: '50%', right: 'auto', bottom: '2%',  transform: 'translateX(-50%)' },
-            'bottom-right':  { top: 'auto',left: 'auto',right: '1%',  bottom: '2%',  transform: 'none' }
-        }
-        const tCoords = textPosMap[configBlocker.textPosition] || textPosMap['top-center']
-        tiempoPreview.style.top       = tCoords.top
-        tiempoPreview.style.left      = tCoords.left
-        tiempoPreview.style.right     = tCoords.right
-        tiempoPreview.style.bottom    = tCoords.bottom
-        tiempoPreview.style.transform = tCoords.transform
+        // Posición del texto (mapa compartido en posiciones.js)
+        aplicarPosicion(tiempoPreview, POSICIONES_TEXTO, configBlocker.textPosition, 'top-center')
     }
 
     // Limpia animación anterior si existía
