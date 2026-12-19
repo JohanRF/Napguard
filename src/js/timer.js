@@ -1084,9 +1084,14 @@ function terminarDescanso() {
 
     enDescanso = false
 
-    // Si ya no quedan ciclos (por ejemplo tras usar SKIP) la sesión termina aquí
-    if (cicloActual >= ciclosTotales) {
-        mostrarLogrado()
+    // Descanso de prueba (SKIP): vuelve directo al inicio, sin felicitación ni notificación
+    if (descansoDePrueba) {
+        descansoDePrueba = false
+        cicloActual = 0
+        estadoActual.textContent = 'Concentración'
+        vistaTimer.classList.add('oculto')
+        vistaLogrado.classList.add('oculto')
+        vistaSettings.classList.remove('oculto')
         return
     }
 
@@ -1101,9 +1106,10 @@ function terminarDescanso() {
 
 window.api.alTerminarDescanso(terminarDescanso)
 
-// BOTÓN DE PRUEBA — salta directo al descanso con el tiempo configurado
-// La sesión cuenta como un solo ciclo: al terminar el descanso sale la pantalla de logrado
+// BOTÓN DE PRUEBA — muestra solo la pantalla de descanso con el tiempo configurado
+// Al terminar o con ESC vuelve al inicio. No cuenta ciclos, no felicita ni notifica.
 // Solo aparece con npm start; en la app instalada queda oculto
+let descansoDePrueba = false
 const btnSkip = document.getElementById('btnSkip')
 window.api.esDesarrollo().then((esDev) => {
     if (esDev) btnSkip.style.display = ''
@@ -1112,19 +1118,8 @@ btnSkip.addEventListener('click', () => {
     // Durante un descanso no hace nada
     if (enDescanso) return
 
-    // El botón está en configuración: prepara la sesión con los valores actuales
-    if (vistaTimer.classList.contains('oculto')) arrancarSesion()
-
-    clearInterval(intervalo)
-    intervalo = null
-    corriendo = false
-
-    // Marca todos los ciclos como hechos para que la sesión acabe tras este descanso
-    cicloActual = ciclosTotales
-    for (let i = 1; i <= ciclosTotales; i++) marcarCiclo(i)
-
+    descansoDePrueba = true
     iniciarDescanso()
-    actualizarReloj()
 })
 
 //? 8. CICLOS — cuadraditos y progreso
