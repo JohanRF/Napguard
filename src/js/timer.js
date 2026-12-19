@@ -34,6 +34,7 @@ const btnVolverConfig = document.getElementById('btnVolverConfig');
 // Timer
 const vistaSettings = document.getElementById('vistaSettings')
 const vistaTimer = document.getElementById('vistaTimer')
+const vistaLogrado = document.getElementById('vistaLogrado')
 const estadoActual = document.getElementById('estadoActual')
 const ciclosRow = document.getElementById('ciclosRow')
 const sesionTag = document.getElementById('sesionTag')
@@ -111,20 +112,39 @@ function calcularTotal() {
 	totalSesion.textContent = texto;
 }
 
-//? 4. NAVEGACIÓN — cambio entre vistas
-//* Controla que vista se muestra al usuario
-btnEmpezar.addEventListener('click', ()=>{
-	//Guarda la configuracion actual del usuario en el archivo JSON
+//* Guarda TODA la configuración actual (tiempos, modo y diseño del descanso)
+//Usar siempre esta función para que ningún guardado borre configBlocker
+function guardarConfigActual() {
 	window.api.guardarConfig({
 		concentracion: concentracion,
 		descanso: descanso,
 		ciclosTotales: ciclosTotales,
 		personaje: personaje,
-		modoOscuro: modoOscuro
+		modoOscuro: modoOscuro,
+		configBlocker: configBlocker
 	})
+}
 
-	//Esconde la vista de settings
+//? 4. NAVEGACIÓN — cambio entre vistas
+//* Controla que vista se muestra al usuario
+btnEmpezar.addEventListener('click', ()=>{
+	//Guarda la configuracion actual del usuario en el archivo JSON
+	guardarConfigActual()
+
+	arrancarSesion()
+})
+
+//* Prepara y arranca una sesión con la configuración actual
+//Se usa al presionar EMPEZAR y al presionar VOLVER A EMPEZAR en la pantalla de logrado
+function arrancarSesion() {
+	//Reinicia el estado por si venimos de una sesión anterior
+	cicloActual = 0
+	enDescanso = false
+	estadoActual.textContent = 'Concentración'
+
+	//Esconde las vistas de settings y logrado
 	vistaSettings.classList.add('oculto');
+	vistaLogrado.classList.add('oculto');
 	//Muestra la vista del timer
 	vistaTimer.classList.remove('oculto');
 
@@ -142,7 +162,7 @@ btnEmpezar.addEventListener('click', ()=>{
 
 	//Arranca el timer automaticamente sin esperar que el usuario presiona INICIAR
 	btnIniciarPausar.click()
-})
+}
 
 //* Cuando el usuario presiona el boton de configuracion en el timer
 btnSettings.addEventListener('click', ()=>{
@@ -182,13 +202,7 @@ function toggleModo() {
 	document.getElementById('iconoModoConfig').className = `fa-regular ${iconoClase}`;
 
 	//Guarda el modo actual inmediatamente
-	window.api.guardarConfig({
-		concentracion: concentracion,
-        descanso: descanso,
-        ciclosTotales: ciclosTotales,
-        personaje: personaje,
-        modoOscuro: modoOscuro
-	})
+	guardarConfigActual()
 }
 
 //* Conecta el boton del modo en settings y en timer al mismo funcion
@@ -438,14 +452,7 @@ btnAceptarConfig.addEventListener('click', async () => {
     }
 
     // Persistimos en disco para que no se pierdan las configuraciones
-    window.api.guardarConfig({
-        concentracion: concentracion,
-        descanso: descanso,
-        ciclosTotales: ciclosTotales,
-        personaje: personaje,
-        modoOscuro: modoOscuro,
-        configBlocker: configBlocker
-    })
+    guardarConfigActual()
 
     vistaConfig.classList.add('oculto')
     vistaSettings.classList.remove('oculto')
@@ -614,21 +621,37 @@ function actualizarPreview() {
     }
 }
 
+//Captura de pantalla que alimenta la vista previa (una sola a la vez)
+let streamEscritorio = null
+let iniciandoPreview = false
+
 async function activarPreviewEscritorio() {
+    // Si ya hay una captura activa o se está iniciando, no abre otra
+    if (iniciandoPreview || (streamEscritorio && streamEscritorio.active)) return
+    iniciandoPreview = true
+
     try {
         const stream = await navigator.mediaDevices.getDisplayMedia({
             video: true,
             audio: false
         })
 
+        streamEscritorio = stream
         const video = document.getElementById('previewEscritorio')
         video.srcObject = stream
         video.play()
 
     } catch(err) {
         console.error('ERROR en activarPreviewEscritorio:', err)
+    } finally {
+        iniciandoPreview = false
     }
 }
+
+// Libera la captura de pantalla al cerrar la ventana
+window.addEventListener('beforeunload', () => {
+    if (streamEscritorio) streamEscritorio.getTracks().forEach(pista => pista.stop())
+})
 
 // Debounce para no disparar animación en cada píxel del slider
 let debouncePreview = null
@@ -972,7 +995,10 @@ let tiempoInicio = null;
 
 // Inicia o reanuda el timer
 btnIniciarPausar.addEventListener('click', ()=>{
-if (!corriendo) {
+	// Durante el descanso el temporizador lo maneja la pantalla de bloqueo
+	if (enDescanso) return
+
+	if (!corriendo) {
         // Estaba pausado — calcula el nuevo inicio
         // restando los segundos que ya habian pasado
         corriendo = true
@@ -1015,45 +1041,85 @@ function terminarCiclo() {
     intervalo = null
 
     if (!enDescanso) {
-        // Termina concentración — siempre va a descanso primero
-        enDescanso = true
+        // Termina concentración
         cicloActual++
         marcarCiclo(cicloActual)
 
-        // Prepara el descanso
-        estadoActual.textContent = 'Descanso'
-        segundosRestantes = descanso * 60
-        segundosTotales = descanso * 60
-
-        // Abre el blocker siempre — incluso en el último ciclo
-        window.api.abrirBlocker({
-            personaje: personaje,
-            segundos: descanso * 60,
-			esUltimoCiclo: cicloActual >= ciclosTotales,
-			configBlocker: configBlocker,
-        })
-
-    } else {
-        // Termina descanso — ahora verifica si completamos todos los ciclos
+        // Si era el último ciclo no hay descanso: se muestra la pantalla de logrado
         if (cicloActual >= ciclosTotales) {
-            //* Todos los ciclos completados incluyendo su descanso
             mostrarLogrado()
             return
         }
 
-        // Si hay más ciclos vuelve a concentración
-        enDescanso = false
-        estadoActual.textContent = 'Concentración'
-        segundosRestantes = concentracion * 60
-        segundosTotales = concentracion * 60
+        // Si quedan ciclos, prepara el descanso
+        iniciarDescanso()
+
+    } else {
+        // Termina descanso: vuelve a concentración
+        terminarDescanso()
+        return
     }
 
     actualizarReloj()
 }
 
-// BOTÓN TEMPORAL — salta directo al descanso para testear
-document.getElementById('btnSkip').addEventListener('click', () => {
-    terminarCiclo()
+//* Pone el timer en descanso y abre la pantalla de bloqueo con el tiempo configurado
+function iniciarDescanso() {
+    enDescanso = true
+    estadoActual.textContent = 'Descanso'
+    segundosRestantes = descanso * 60
+    segundosTotales = descanso * 60
+
+    // Al cerrarse la pantalla de bloqueo llega 'descanso-terminado'
+    window.api.abrirBlocker({
+        personaje: personaje,
+        segundos: descanso * 60,
+        configBlocker: configBlocker,
+    })
+}
+
+//* Se ejecuta cuando la pantalla de bloqueo se cierra (terminó el descanso o se pulsó ESC)
+function terminarDescanso() {
+    if (!enDescanso) return
+
+    enDescanso = false
+
+    // Descanso de prueba (SKIP): vuelve directo al inicio, sin felicitación ni notificación
+    if (descansoDePrueba) {
+        descansoDePrueba = false
+        cicloActual = 0
+        estadoActual.textContent = 'Concentración'
+        vistaTimer.classList.add('oculto')
+        vistaLogrado.classList.add('oculto')
+        vistaSettings.classList.remove('oculto')
+        return
+    }
+
+    estadoActual.textContent = 'Concentración'
+    segundosRestantes = concentracion * 60
+    segundosTotales = concentracion * 60
+    actualizarReloj()
+
+    // Sigue con el siguiente ciclo sin esperar que el usuario presione INICIAR
+    btnIniciarPausar.click()
+}
+
+window.api.alTerminarDescanso(terminarDescanso)
+
+// BOTÓN DE PRUEBA — muestra solo la pantalla de descanso con el tiempo configurado
+// Al terminar o con ESC vuelve al inicio. No cuenta ciclos, no felicita ni notifica.
+// Solo aparece con npm start; en la app instalada queda oculto
+let descansoDePrueba = false
+const btnSkip = document.getElementById('btnSkip')
+window.api.esDesarrollo().then((esDev) => {
+    if (esDev) btnSkip.style.display = ''
+})
+btnSkip.addEventListener('click', () => {
+    // Durante un descanso no hace nada
+    if (enDescanso) return
+
+    descansoDePrueba = true
+    iniciarDescanso()
 })
 
 //? 8. CICLOS — cuadraditos y progreso
@@ -1093,10 +1159,31 @@ function actualizarReloj() {
 
 //*Muestra la pantalla de logrado al completar todos lo ciclos
 function mostrarLogrado() {
-	//Por ahroa solo muestra un mensaje - aqui era la animacion despues
-	estadoActual.textContent = '¡LOGRADO!'
-	cicloActual = 0;
+	// Resumen de lo que se logró
+	const minutosTotales = ciclosTotales * concentracion
+	const horas = Math.floor(minutosTotales / 60)
+	const minutos = minutosTotales % 60
+	let tiempo = ''
+	if (horas > 0) tiempo += horas + 'h '
+	if (minutos > 0 || horas === 0) tiempo += minutos + 'min'
+	const textoCiclos = ciclosTotales === 1 ? '1 ciclo' : `${ciclosTotales} ciclos`
+	document.getElementById('resumenLogrado').textContent =
+		`Te concentraste ${tiempo.trim()} en ${textoCiclos}`
+
+	vistaTimer.classList.add('oculto')
+	vistaLogrado.classList.remove('oculto')
+
+	// Notificación del sistema y ventana al frente
+	window.api.sesionCompletada()
+	cicloActual = 0
 }
+
+//* Botones de la pantalla de logrado
+document.getElementById('btnVolverEmpezar').addEventListener('click', arrancarSesion)
+document.getElementById('btnIrInicio').addEventListener('click', () => {
+	vistaLogrado.classList.add('oculto')
+	vistaSettings.classList.remove('oculto')
+})
 
 //? 9. INICIALIZACIÓN — arranque de la app
 //* Carga la configuracion guardada al abrir la app
@@ -1108,7 +1195,8 @@ async function inicializar() {
 	concentracion = config.concentracion
 	descanso = config.descanso
 	ciclosTotales = config.ciclosTotales
-	personaje = config.personaje
+	//Configs antiguas guardaron solo 'gato' (sin carpeta ni extensión): lo corrige
+	personaje = config.personaje === 'gato' ? 'animales/gato.png' : config.personaje
 	modoOscuro = config.modoOscuro || false 
 
 	// Carga los valores de configBlocker si existen
@@ -1136,22 +1224,27 @@ async function inicializar() {
 
 	//Calcula el total con los valores cargados
 	calcularTotal()
+
+	//Muestra en la vista previa el último diseño guardado del descanso
+	await cargarFuenteGuardada()
+	actualizarPreview()
+
 	activarPreviewEscritorio()
 }
 
-//* Cuando completa todos los ciclos vuelve a la vista settings
-window.api.volverASettings(() => {
-    // Detiene cualquier timer activo
-    clearInterval(intervalo)
-    corriendo = false
-    intervalo = null
-    cicloActual = 0
-    enDescanso = false
+//* Carga la fuente personalizada guardada para que la vista previa la muestre
+async function cargarFuenteGuardada() {
+	const { textFont, textFontPath } = configBlocker
+	if (!textFont || textFont === 'Press Start 2P' || !textFontPath) return
 
-    // Muestra settings y oculta timer
-    vistaTimer.classList.add('oculto')
-    vistaSettings.classList.remove('oculto')
-})
+	try {
+		const rutaFuente = textFontPath.replace(/\\/g, '/')
+		const fuente = new FontFace(textFont, `url("file:///${rutaFuente}")`)
+		document.fonts.add(await fuente.load())
+	} catch (err) {
+		console.error('No se pudo cargar la fuente guardada:', err)
+	}
+}
 
 //* Arranca la inicializacion
 inicializar();

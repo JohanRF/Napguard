@@ -7,6 +7,8 @@ contextBridge.exposeInMainWorld('api', {
 	guardarConfig: (config) => ipcRenderer.send('guardar-config', config),
 	//Pide la configuracion guardada y la devuelve
 	cargarConfig: () => ipcRenderer.invoke('cargar-config'),
+	//Devuelve true si la app corre con npm start (no instalada)
+	esDesarrollo: () => ipcRenderer.invoke('es-desarrollo'),
 
 	//Zona de funciona paara el blocker.js
 	//Recibe los datos del descanso desde main.js
@@ -17,11 +19,11 @@ contextBridge.exposeInMainWorld('api', {
 	// Abre la pantalla de bloqueo
     abrirBlocker: (datos) => ipcRenderer.send('abrir-blocker', datos),
 
-	// Recibe la señal de volver a settings cuando completa todos los ciclos
-	volverASettings: (callback) => ipcRenderer.on('volver-a-settings', () => callback()),
+	// Recibe la señal de que el descanso terminó y la pantalla de bloqueo se cerró
+	alTerminarDescanso: (callback) => ipcRenderer.on('descanso-terminado', () => callback()),
 
-	//Obtiene la APO key de Giphy de forma segura
-	obtenerGiphyKey: () => ipcRenderer.invoke('obtener-giphy-key'),
+	// Avisa a main.js que se completó toda la sesión (notificación + traer ventana al frente)
+	sesionCompletada: () => ipcRenderer.send('sesion-completada'),
 
 	// Busca GIFs desde el proceso principal
 	buscarGiphy: (query, tipo) => ipcRenderer.invoke('buscar-giphy', { query, tipo }),

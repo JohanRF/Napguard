@@ -4,9 +4,12 @@ const {app, BrowserWindow, ipcMain, Notification, desktopCapturer, session} = re
 const path = require('path')
 //* Permite leer y escribir archivos en el disco
 const fs = require('fs')
-//* Carga las variables de entorno del archivo.env
-require('dotenv').config()
-console.log('GIPHY KEY cargada:', process.env.GIPHY_API_KEY)
+//* Carga las variables de entorno del archivo .env
+//  Busca junto al código (npm start) y junto al instalador (versión empaquetada)
+const rutasEnv = [path.join(__dirname, '.env')]
+if (process.resourcesPath) rutasEnv.push(path.join(process.resourcesPath, '.env'))
+const rutaEnv = rutasEnv.find(ruta => fs.existsSync(ruta))
+if (rutaEnv) require('dotenv').config({ path: rutaEnv, quiet: true })
 //* Referencia a la ventana del blocker
 let blockerWin = null;
 let mainWin = null;
@@ -22,7 +25,7 @@ const configPorDefecto = {
 	concentracion: 25,
 	descanso: 5,
 	ciclosTotales: 2,
-	personaje: 'gato',
+	personaje: 'animales/gato.png',
 	modoOscuro: false
 }
 
@@ -78,14 +81,30 @@ app.whenReady().then(()=>{
 	createWindow();
 })
 
+//* Indica si la app corre en desarrollo (npm start) y no instalada
+ipcMain.handle('es-desarrollo', () => !app.isPackaged)
+
 //*Escucha cuando timer.js quiere guardar la configuracion
 ipcMain.on('guardar-config', (event, config) =>{
+	if (!config || typeof config !== 'object') return
+
+	//Mezcla con lo ya guardado para que un guardado parcial no borre otros datos
+	let guardado = {}
+	try {
+		guardado = JSON.parse(fs.readFileSync(rutaConfig, 'utf-8'))
+	} catch (error) {
+		guardado = {}
+	}
+
 	//Convierte el objeto JS a texto JSON y los escribe en el archivo
-	fs.writeFileSync(rutaConfig, JSON.stringify(config, null, 2))
+	fs.writeFileSync(rutaConfig, JSON.stringify({ ...guardado, ...config }, null, 2))
 })
 
 //* Abre la ventana del blocker encima de todo
 ipcMain.on('abrir-blocker', (event, datos)=>{
+	//Si ya hay un blocker abierto no abre otro (evita ventanas duplicadas)
+	if (blockerWin && !blockerWin.isDestroyed()) return
+
 	//Obtiene el tamaño competo del monitor
 	const {screen} = require('electron');
 	const display = screen.getPrimaryDisplay();
@@ -105,6 +124,12 @@ ipcMain.on('abrir-blocker', (event, datos)=>{
 		}
 	})
 
+	//Si el usuario o el sistema cierra la ventana, libera la referencia
+	const ventanaBlocker = blockerWin
+	ventanaBlocker.on('closed', () => {
+		if (blockerWin === ventanaBlocker) blockerWin = null
+	})
+
 	blockerWin.setAlwaysOnTop(true, 'screen-saver')
 	blockerWin.loadFile('src/windows/blocker.html')
 
@@ -115,34 +140,30 @@ ipcMain.on('abrir-blocker', (event, datos)=>{
 })
 
 //* Cierra el blocker cuando termine el descanso
-ipcMain.on('cerrar-blocker', (event, opciones) =>{
+ipcMain.on('cerrar-blocker', () =>{
 	if (blockerWin) {
 		blockerWin.close();
 		blockerWin = null;
 	}
 
-    // Verifica que opciones existe antes de usarlo
-    const esUltimo = opciones && opciones.esUltimoCiclo
+	// Avisa al timer que el descanso terminó para que siga con la concentración
+	if (mainWin) mainWin.webContents.send('descanso-terminado')
+})
 
-	// Si es el último ciclo muestra la notificación y vuelve a settings
-    if (esUltimo) {
+//* Se completaron todos los ciclos: notifica y trae la ventana al frente
+ipcMain.on('sesion-completada', () =>{
+	// Notificación nativa del sistema operativo
+	const notif = new Notification({
+		title: '🎉 NapGuard',
+		body: '¡Completaste tu sesión! Buen trabajo.',
+		silent: false
+	})
+	notif.show()
 
-        // Notificación nativa del sistema operativo
-        const notif = new Notification({
-            title: '🎉 NapGuard',
-            body: '¡Completaste todos tus ciclos! Buen trabajo.',
-            silent: false
-        })
-        notif.show()
-
-        // Muestra la ventana principal y la trae al frente
-        if (mainWin) {
-            mainWin.show()
-            mainWin.focus()
-            // Le dice al timer.js que vuelva a la vista settings
-            mainWin.webContents.send('volver-a-settings')
-        }
-    }
+	if (mainWin) {
+		mainWin.show()
+		mainWin.focus()
+	}
 })
 
 
@@ -163,19 +184,23 @@ ipcMain.handle('cargar-config', () =>{
 //* Busca GIFs en Giphy desde el proceso principal
 ipcMain.handle('buscar-giphy', async (event, { query, tipo }) => {
     try {
-        const apiKey = process.env.GIPHY_API_KEY || '1q8GrEJgcFFbrUeu8qJGRQE5XgPAwAe6'
-        const url = `https://api.giphy.com/v1/${tipo}/search?api_key=${apiKey}&q=${encodeURIComponent(query)}&limit=24&rating=g`
+        // La clave vive solo en el archivo .env, nunca en el código ni en el renderer
+        const apiKey = process.env.GIPHY_API_KEY
+        if (!apiKey) {
+            console.error('Giphy: falta GIPHY_API_KEY en el archivo .env')
+            return null
+        }
+        // Solo se permiten los dos tipos que usa la app y una búsqueda de texto razonable
+        if (tipo !== 'gifs' && tipo !== 'stickers') return null
+        if (typeof query !== 'string' || !query.trim()) return null
+
+        const url = `https://api.giphy.com/v1/${tipo}/search?api_key=${encodeURIComponent(apiKey)}&q=${encodeURIComponent(query.slice(0, 100))}&limit=24&rating=g`
         const response = await fetch(url)
         const datos = await response.json()
         return datos
     } catch (error) {
         return null
     }
-})
-
-//* Devuelve la API key de Giphy al renderer de forma segura
-ipcMain.handle('obtener-giphy-key', ()=>{
-	return process.env.GIPHY_API_KEY 
 })
 
 const { dialog } = require('electron')
@@ -188,6 +213,19 @@ if (!fs.existsSync(rutaCustom)) {
     fs.mkdirSync(rutaCustom, { recursive: true })
 }
 
+const EXTENSIONES_IMAGEN = ['.png', '.jpg', '.jpeg', '.gif', '.webp']
+const MAX_BYTES_IMAGEN = 15 * 1024 * 1024 // 15 MB por imagen
+
+// Última ruta que el usuario eligió en el explorador: es la única que se acepta copiar
+let rutaImagenElegida = null
+
+// Convierte un nombre en una ruta dentro de custom-images (o null si intenta salirse de ahí)
+function rutaDentroDeCustom(nombre) {
+    if (typeof nombre !== 'string') return null
+    const ruta = path.join(rutaCustom, path.basename(nombre))
+    return path.dirname(ruta) === rutaCustom ? ruta : null
+}
+
 // Abre el explorador de archivos
 ipcMain.handle('seleccionar-imagen-custom', async () => {
     const resultado = await dialog.showOpenDialog({
@@ -197,15 +235,25 @@ ipcMain.handle('seleccionar-imagen-custom', async () => {
         ]
     })
     if (resultado.canceled) return null
-    return resultado.filePaths[0]
+    rutaImagenElegida = resultado.filePaths[0]
+    return rutaImagenElegida
 })
 
 // Copia la imagen elegida a la carpeta de datos
 ipcMain.handle('guardar-imagen-custom', async (event, rutaOrigen) => {
     try {
-        const nombre = `custom-${Date.now()}${path.extname(rutaOrigen)}`
-        const rutaDestino = path.join(rutaCustom, nombre)
-        fs.copyFileSync(rutaOrigen, rutaDestino)
+        // Solo se copia lo que el usuario acaba de elegir en el explorador
+        if (typeof rutaOrigen !== 'string' || rutaOrigen !== rutaImagenElegida) return null
+        rutaImagenElegida = null
+
+        const extension = path.extname(rutaOrigen).toLowerCase()
+        if (!EXTENSIONES_IMAGEN.includes(extension)) return null
+
+        const info = fs.statSync(rutaOrigen)
+        if (!info.isFile() || info.size > MAX_BYTES_IMAGEN) return null
+
+        const nombre = `custom-${Date.now()}${extension}`
+        fs.copyFileSync(rutaOrigen, path.join(rutaCustom, nombre))
         return nombre
     } catch {
         return null
@@ -228,7 +276,8 @@ ipcMain.handle('obtener-imagenes-custom', () => {
 // Elimina una imagen custom
 ipcMain.handle('eliminar-imagen-custom', (event, nombre) => {
     try {
-        const ruta = path.join(rutaCustom, nombre)
+        const ruta = rutaDentroDeCustom(nombre)
+        if (!ruta) return false
         fs.unlinkSync(ruta)
         return true
     } catch {
@@ -247,6 +296,9 @@ if (!fs.existsSync(rutaFonts)) {
 // Descarga fuentes de Google Fonts y las guarda localmente para modo offline
 ipcMain.handle('descargar-fuente', async (event, nombreFuente) => {
     try {
+        // Solo letras, números y espacios: evita nombres como "..\\..\\algo" que escriban fuera de la carpeta
+        if (typeof nombreFuente !== 'string' || !/^[A-Za-z0-9 ]{1,40}$/.test(nombreFuente)) return null
+
         const nombreLimpio = nombreFuente.replace(/\s+/g, '')
         const archivoLocal = path.join(rutaFonts, `${nombreLimpio}.woff2`)
 
