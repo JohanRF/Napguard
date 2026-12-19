@@ -621,21 +621,37 @@ function actualizarPreview() {
     }
 }
 
+//Captura de pantalla que alimenta la vista previa (una sola a la vez)
+let streamEscritorio = null
+let iniciandoPreview = false
+
 async function activarPreviewEscritorio() {
+    // Si ya hay una captura activa o se está iniciando, no abre otra
+    if (iniciandoPreview || (streamEscritorio && streamEscritorio.active)) return
+    iniciandoPreview = true
+
     try {
         const stream = await navigator.mediaDevices.getDisplayMedia({
             video: true,
             audio: false
         })
 
+        streamEscritorio = stream
         const video = document.getElementById('previewEscritorio')
         video.srcObject = stream
         video.play()
 
     } catch(err) {
         console.error('ERROR en activarPreviewEscritorio:', err)
+    } finally {
+        iniciandoPreview = false
     }
 }
+
+// Libera la captura de pantalla al cerrar la ventana
+window.addEventListener('beforeunload', () => {
+    if (streamEscritorio) streamEscritorio.getTracks().forEach(pista => pista.stop())
+})
 
 // Debounce para no disparar animación en cada píxel del slider
 let debouncePreview = null
