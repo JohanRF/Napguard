@@ -34,6 +34,7 @@ const btnVolverConfig = document.getElementById('btnVolverConfig');
 // Timer
 const vistaSettings = document.getElementById('vistaSettings')
 const vistaTimer = document.getElementById('vistaTimer')
+const vistaLogrado = document.getElementById('vistaLogrado')
 const estadoActual = document.getElementById('estadoActual')
 const ciclosRow = document.getElementById('ciclosRow')
 const sesionTag = document.getElementById('sesionTag')
@@ -123,8 +124,20 @@ btnEmpezar.addEventListener('click', ()=>{
 		modoOscuro: modoOscuro
 	})
 
-	//Esconde la vista de settings
+	arrancarSesion()
+})
+
+//* Prepara y arranca una sesión con la configuración actual
+//Se usa al presionar EMPEZAR y al presionar VOLVER A EMPEZAR en la pantalla de logrado
+function arrancarSesion() {
+	//Reinicia el estado por si venimos de una sesión anterior
+	cicloActual = 0
+	enDescanso = false
+	estadoActual.textContent = 'Concentración'
+
+	//Esconde las vistas de settings y logrado
 	vistaSettings.classList.add('oculto');
+	vistaLogrado.classList.add('oculto');
 	//Muestra la vista del timer
 	vistaTimer.classList.remove('oculto');
 
@@ -142,7 +155,7 @@ btnEmpezar.addEventListener('click', ()=>{
 
 	//Arranca el timer automaticamente sin esperar que el usuario presiona INICIAR
 	btnIniciarPausar.click()
-})
+}
 
 //* Cuando el usuario presiona el boton de configuracion en el timer
 btnSettings.addEventListener('click', ()=>{
@@ -972,7 +985,10 @@ let tiempoInicio = null;
 
 // Inicia o reanuda el timer
 btnIniciarPausar.addEventListener('click', ()=>{
-if (!corriendo) {
+	// Durante el descanso el temporizador lo maneja la pantalla de bloqueo
+	if (enDescanso) return
+
+	if (!corriendo) {
         // Estaba pausado — calcula el nuevo inicio
         // restando los segundos que ya habian pasado
         corriendo = true
@@ -1015,41 +1031,53 @@ function terminarCiclo() {
     intervalo = null
 
     if (!enDescanso) {
-        // Termina concentración — siempre va a descanso primero
-        enDescanso = true
+        // Termina concentración
         cicloActual++
         marcarCiclo(cicloActual)
 
-        // Prepara el descanso
-        estadoActual.textContent = 'Descanso'
-        segundosRestantes = descanso * 60
-        segundosTotales = descanso * 60
-
-        // Abre el blocker siempre — incluso en el último ciclo
-        window.api.abrirBlocker({
-            personaje: personaje,
-            segundos: descanso * 60,
-			esUltimoCiclo: cicloActual >= ciclosTotales,
-			configBlocker: configBlocker,
-        })
-
-    } else {
-        // Termina descanso — ahora verifica si completamos todos los ciclos
+        // Si era el último ciclo no hay descanso: se muestra la pantalla de logrado
         if (cicloActual >= ciclosTotales) {
-            //* Todos los ciclos completados incluyendo su descanso
             mostrarLogrado()
             return
         }
 
-        // Si hay más ciclos vuelve a concentración
-        enDescanso = false
-        estadoActual.textContent = 'Concentración'
-        segundosRestantes = concentracion * 60
-        segundosTotales = concentracion * 60
+        // Si quedan ciclos, prepara el descanso
+        enDescanso = true
+        estadoActual.textContent = 'Descanso'
+        segundosRestantes = descanso * 60
+        segundosTotales = descanso * 60
+
+        // Abre la pantalla de bloqueo; al cerrarse llega 'descanso-terminado'
+        window.api.abrirBlocker({
+            personaje: personaje,
+            segundos: descanso * 60,
+			configBlocker: configBlocker,
+        })
+
+    } else {
+        // Termina descanso: vuelve a concentración
+        terminarDescanso()
+        return
     }
 
     actualizarReloj()
 }
+
+//* Se ejecuta cuando la pantalla de bloqueo se cierra (terminó el descanso o se pulsó ESC)
+function terminarDescanso() {
+    if (!enDescanso) return
+
+    enDescanso = false
+    estadoActual.textContent = 'Concentración'
+    segundosRestantes = concentracion * 60
+    segundosTotales = concentracion * 60
+    actualizarReloj()
+
+    // Sigue con el siguiente ciclo sin esperar que el usuario presione INICIAR
+    btnIniciarPausar.click()
+}
+
+window.api.alTerminarDescanso(terminarDescanso)
 
 // BOTÓN TEMPORAL — salta directo al descanso para testear
 document.getElementById('btnSkip').addEventListener('click', () => {
@@ -1093,10 +1121,31 @@ function actualizarReloj() {
 
 //*Muestra la pantalla de logrado al completar todos lo ciclos
 function mostrarLogrado() {
-	//Por ahroa solo muestra un mensaje - aqui era la animacion despues
-	estadoActual.textContent = '¡LOGRADO!'
-	cicloActual = 0;
+	// Resumen de lo que se logró
+	const minutosTotales = ciclosTotales * concentracion
+	const horas = Math.floor(minutosTotales / 60)
+	const minutos = minutosTotales % 60
+	let tiempo = ''
+	if (horas > 0) tiempo += horas + 'h '
+	if (minutos > 0 || horas === 0) tiempo += minutos + 'min'
+	const textoCiclos = ciclosTotales === 1 ? '1 ciclo' : `${ciclosTotales} ciclos`
+	document.getElementById('resumenLogrado').textContent =
+		`Te concentraste ${tiempo.trim()} en ${textoCiclos}`
+
+	vistaTimer.classList.add('oculto')
+	vistaLogrado.classList.remove('oculto')
+
+	// Notificación del sistema y ventana al frente
+	window.api.sesionCompletada()
+	cicloActual = 0
 }
+
+//* Botones de la pantalla de logrado
+document.getElementById('btnVolverEmpezar').addEventListener('click', arrancarSesion)
+document.getElementById('btnIrInicio').addEventListener('click', () => {
+	vistaLogrado.classList.add('oculto')
+	vistaSettings.classList.remove('oculto')
+})
 
 //? 9. INICIALIZACIÓN — arranque de la app
 //* Carga la configuracion guardada al abrir la app
@@ -1138,20 +1187,6 @@ async function inicializar() {
 	calcularTotal()
 	activarPreviewEscritorio()
 }
-
-//* Cuando completa todos los ciclos vuelve a la vista settings
-window.api.volverASettings(() => {
-    // Detiene cualquier timer activo
-    clearInterval(intervalo)
-    corriendo = false
-    intervalo = null
-    cicloActual = 0
-    enDescanso = false
-
-    // Muestra settings y oculta timer
-    vistaTimer.classList.add('oculto')
-    vistaSettings.classList.remove('oculto')
-})
 
 //* Arranca la inicializacion
 inicializar();

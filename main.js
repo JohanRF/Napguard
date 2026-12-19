@@ -118,34 +118,30 @@ ipcMain.on('abrir-blocker', (event, datos)=>{
 })
 
 //* Cierra el blocker cuando termine el descanso
-ipcMain.on('cerrar-blocker', (event, opciones) =>{
+ipcMain.on('cerrar-blocker', () =>{
 	if (blockerWin) {
 		blockerWin.close();
 		blockerWin = null;
 	}
 
-    // Verifica que opciones existe antes de usarlo
-    const esUltimo = opciones && opciones.esUltimoCiclo
+	// Avisa al timer que el descanso terminó para que siga con la concentración
+	if (mainWin) mainWin.webContents.send('descanso-terminado')
+})
 
-	// Si es el último ciclo muestra la notificación y vuelve a settings
-    if (esUltimo) {
+//* Se completaron todos los ciclos: notifica y trae la ventana al frente
+ipcMain.on('sesion-completada', () =>{
+	// Notificación nativa del sistema operativo
+	const notif = new Notification({
+		title: '🎉 NapGuard',
+		body: '¡Completaste tu sesión! Buen trabajo.',
+		silent: false
+	})
+	notif.show()
 
-        // Notificación nativa del sistema operativo
-        const notif = new Notification({
-            title: '🎉 NapGuard',
-            body: '¡Completaste todos tus ciclos! Buen trabajo.',
-            silent: false
-        })
-        notif.show()
-
-        // Muestra la ventana principal y la trae al frente
-        if (mainWin) {
-            mainWin.show()
-            mainWin.focus()
-            // Le dice al timer.js que vuelva a la vista settings
-            mainWin.webContents.send('volver-a-settings')
-        }
-    }
+	if (mainWin) {
+		mainWin.show()
+		mainWin.focus()
+	}
 })
 
 

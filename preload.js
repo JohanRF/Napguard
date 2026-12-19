@@ -17,8 +17,11 @@ contextBridge.exposeInMainWorld('api', {
 	// Abre la pantalla de bloqueo
     abrirBlocker: (datos) => ipcRenderer.send('abrir-blocker', datos),
 
-	// Recibe la señal de volver a settings cuando completa todos los ciclos
-	volverASettings: (callback) => ipcRenderer.on('volver-a-settings', () => callback()),
+	// Recibe la señal de que el descanso terminó y la pantalla de bloqueo se cerró
+	alTerminarDescanso: (callback) => ipcRenderer.on('descanso-terminado', () => callback()),
+
+	// Avisa a main.js que se completó toda la sesión (notificación + traer ventana al frente)
+	sesionCompletada: () => ipcRenderer.send('sesion-completada'),
 
 	// Busca GIFs desde el proceso principal
 	buscarGiphy: (query, tipo) => ipcRenderer.invoke('buscar-giphy', { query, tipo }),

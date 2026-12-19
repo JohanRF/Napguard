@@ -406,6 +406,66 @@ input[type="range"]::-webkit-slider-thumb {
 }
 
 /* ==============================
+    VISTA LOGRADO — sesión completada
+============================== */
+.logradoBody {
+    padding: 40px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+    text-align: center;
+}
+
+.logradoIcono {
+    font-size: 56px;
+    color: var(--acento);
+}
+
+.logradoTitulo {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--texto);
+}
+
+.logradoResumen {
+    font-size: 9px;
+    line-height: 1.8;
+    color: var(--textoSecundario);
+}
+
+.logradoBotones {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    padding-top: 1rem;
+}
+
+.logradoBotones button {
+    background: var(--bgSecundario);
+    border: 1.5px solid var(--borde);
+    border-radius: 7px;
+    color: var(--texto);
+    font-family: 'Press Start 2P', monospace;
+    font-size: 7px;
+    padding: 10px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background 0.2s;
+}
+
+#btnVolverEmpezar {
+    background: var(--acento);
+    border-color: var(--acentoOscuro);
+    color: #fff;
+}
+
+/* ==============================
     DISEÑO DE DESCANSO — TABS
 ============================== */
 .tabsRow {
