@@ -102,6 +102,9 @@ ipcMain.on('guardar-config', (event, config) =>{
 
 //* Abre la ventana del blocker encima de todo
 ipcMain.on('abrir-blocker', (event, datos)=>{
+	//Si ya hay un blocker abierto no abre otro (evita ventanas duplicadas)
+	if (blockerWin && !blockerWin.isDestroyed()) return
+
 	//Obtiene el tamaño competo del monitor
 	const {screen} = require('electron');
 	const display = screen.getPrimaryDisplay();
@@ -119,6 +122,12 @@ ipcMain.on('abrir-blocker', (event, datos)=>{
 		webPreferences: {
 			preload: path.join(__dirname, 'preload.js')
 		}
+	})
+
+	//Si el usuario o el sistema cierra la ventana, libera la referencia
+	const ventanaBlocker = blockerWin
+	ventanaBlocker.on('closed', () => {
+		if (blockerWin === ventanaBlocker) blockerWin = null
 	})
 
 	blockerWin.setAlwaysOnTop(true, 'screen-saver')
