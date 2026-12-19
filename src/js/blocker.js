@@ -136,48 +136,30 @@ window.api.recibirDatosDescanso((datos) => {
     if (datos.configBlocker && datos.configBlocker.movimiento !== 'ninguno') {
         const config = datos.configBlocker
         const contenedor = document.querySelector('.blockerCenter')
-        const ancho = window.screen.width
-        const anchoImg = animalImg.offsetWidth
 
         // Velocidad — convierte 1-10 a pixeles por frame
-        const velocidad = config.velocidad || 5
-        const px = velocidad * 2
+        const px = (config.velocidad || 5) * 2
 
-        // Posición inicial según dirección
-        let posX = config.movimiento === 'ltr' ? -anchoImg : ancho
         contenedor.style.position = 'fixed'
         contenedor.style.top = '50%'
+        contenedor.style.right = 'auto'
+        contenedor.style.bottom = 'auto'
         contenedor.style.transform = 'translateY(-50%)'
-        contenedor.style.left = posX + 'px'
 
-        // Dirección inicial
-        let direccion = config.movimiento === 'ltr' ? 1 : -1
+        // Lógica compartida en movimiento.js
+        const estado = crearMovimiento(config)
 
-        // Inicia la animación
         animacionMovimiento = setInterval(() => {
-            posX += px * direccion
+            pasoMovimiento(estado, {
+                anchoZona: window.innerWidth,
+                anchoImg: contenedor.offsetWidth, // se mide siempre: el GIF puede cargar tarde
+                px,
+                tipo: config.tipoMovimiento
+            })
 
-            if (config.tipoMovimiento === 'atravesar') {
-                // Reaparece por el lado opuesto
-                if (posX > ancho) posX = -anchoImg
-                if (posX < -anchoImg) posX = ancho
-
-            } else if (config.tipoMovimiento === 'idaVuelta') {
-                // Rebota en los bordes
-                if (posX + anchoImg >= ancho) {
-                    posX = ancho - anchoImg
-                    direccion = -1
-                }
-                if (posX <= 0) {
-                    posX = 0
-                    direccion = 1
-                }
-            }
-
-            contenedor.style.left = posX + 'px'
-
-            //Voltea la imagen segun la dirección actual
-            animalImg.style.transform = direccion > 0 ? 'scaleX(-1)' : 'scaleX(1)'
+            contenedor.style.left = estado.posX + 'px'
+            // Solo se voltea cuando va en sentido contrario a donde mira
+            animalImg.style.transform = estado.volteada ? 'scaleX(-1)' : 'none'
         }, 16) // 60fps aproximado
     }
 })

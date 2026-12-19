@@ -551,34 +551,31 @@ function actualizarPreview() {
 
     // Animación de movimiento en el preview
     if (configBlocker.movimiento !== 'ninguno') {
-        const canvasAncho = previewCanvas.offsetWidth
-        const imgAncho = previewImg.offsetWidth || 80
-        const velocidad = (configBlocker.velocidad || 5) * 0.5
-        let posX = configBlocker.movimiento === 'ltr' ? -imgAncho : canvasAncho
-        let direccion = configBlocker.movimiento === 'ltr' ? 1 : -1
-
         // Posición estática desactivada — la animación controla left
         previewImg.style.top = '50%'
-        previewImg.style.left = posX + 'px'
         previewImg.style.right = 'auto'
         previewImg.style.bottom = 'auto'
         previewImg.style.transform = 'translateY(-50%)'
 
+        // Misma lógica que la pantalla real (movimiento.js)
+        const estado = crearMovimiento(configBlocker)
+
         animPreview = setInterval(() => {
-            posX += velocidad * direccion
+            const canvasAncho = previewCanvas.offsetWidth
+            // Velocidad a escala: la vista previa es una pantalla en miniatura
+            const px = (configBlocker.velocidad || 5) * 2 * (canvasAncho / window.screen.width)
 
-            if (configBlocker.tipoMovimiento === 'atravesar') {
-                if (posX > canvasAncho) posX = -imgAncho
-                if (posX < -imgAncho) posX = canvasAncho
-            } else {
-                if (posX + imgAncho >= canvasAncho) { posX = canvasAncho - imgAncho; direccion = -1 }
-                if (posX <= 0) { posX = 0; direccion = 1 }
-            }
+            pasoMovimiento(estado, {
+                anchoZona: canvasAncho,
+                anchoImg: previewImg.offsetWidth, // se mide siempre: el GIF puede cargar tarde
+                px,
+                tipo: configBlocker.tipoMovimiento
+            })
 
-            previewImg.style.left = posX + 'px'
-            previewImg.style.transform = direccion > 0
+            previewImg.style.left = estado.posX + 'px'
+            previewImg.style.transform = estado.volteada
                 ? 'translateY(-50%) scaleX(-1)'
-                : 'translateY(-50%) scaleX(1)'
+                : 'translateY(-50%)'
         }, 16)
     }
 }
