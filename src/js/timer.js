@@ -1052,17 +1052,7 @@ function terminarCiclo() {
         }
 
         // Si quedan ciclos, prepara el descanso
-        enDescanso = true
-        estadoActual.textContent = 'Descanso'
-        segundosRestantes = descanso * 60
-        segundosTotales = descanso * 60
-
-        // Abre la pantalla de bloqueo; al cerrarse llega 'descanso-terminado'
-        window.api.abrirBlocker({
-            personaje: personaje,
-            segundos: descanso * 60,
-			configBlocker: configBlocker,
-        })
+        iniciarDescanso()
 
     } else {
         // Termina descanso: vuelve a concentración
@@ -1073,11 +1063,33 @@ function terminarCiclo() {
     actualizarReloj()
 }
 
+//* Pone el timer en descanso y abre la pantalla de bloqueo con el tiempo configurado
+function iniciarDescanso() {
+    enDescanso = true
+    estadoActual.textContent = 'Descanso'
+    segundosRestantes = descanso * 60
+    segundosTotales = descanso * 60
+
+    // Al cerrarse la pantalla de bloqueo llega 'descanso-terminado'
+    window.api.abrirBlocker({
+        personaje: personaje,
+        segundos: descanso * 60,
+        configBlocker: configBlocker,
+    })
+}
+
 //* Se ejecuta cuando la pantalla de bloqueo se cierra (terminó el descanso o se pulsó ESC)
 function terminarDescanso() {
     if (!enDescanso) return
 
     enDescanso = false
+
+    // Si ya no quedan ciclos (por ejemplo tras usar SKIP) la sesión termina aquí
+    if (cicloActual >= ciclosTotales) {
+        mostrarLogrado()
+        return
+    }
+
     estadoActual.textContent = 'Concentración'
     segundosRestantes = concentracion * 60
     segundosTotales = concentracion * 60
@@ -1089,14 +1101,27 @@ function terminarDescanso() {
 
 window.api.alTerminarDescanso(terminarDescanso)
 
-// BOTÓN DE PRUEBA — salta al final del ciclo actual
+// BOTÓN DE PRUEBA — salta directo al descanso con el tiempo configurado
+// La sesión cuenta como un solo ciclo: al terminar el descanso sale la pantalla de logrado
 // Solo aparece con npm start; en la app instalada queda oculto
 const btnSkip = document.getElementById('btnSkip')
 window.api.esDesarrollo().then((esDev) => {
     if (esDev) btnSkip.style.display = ''
 })
 btnSkip.addEventListener('click', () => {
-    terminarCiclo()
+    // Solo sirve mientras se está concentrando
+    if (enDescanso || vistaTimer.classList.contains('oculto')) return
+
+    clearInterval(intervalo)
+    intervalo = null
+    corriendo = false
+
+    // Marca todos los ciclos como hechos para que la sesión acabe tras este descanso
+    cicloActual = ciclosTotales
+    for (let i = 1; i <= ciclosTotales; i++) marcarCiclo(i)
+
+    iniciarDescanso()
+    actualizarReloj()
 })
 
 //? 8. CICLOS — cuadraditos y progreso
@@ -1201,7 +1226,26 @@ async function inicializar() {
 
 	//Calcula el total con los valores cargados
 	calcularTotal()
+
+	//Muestra en la vista previa el último diseño guardado del descanso
+	await cargarFuenteGuardada()
+	actualizarPreview()
+
 	activarPreviewEscritorio()
+}
+
+//* Carga la fuente personalizada guardada para que la vista previa la muestre
+async function cargarFuenteGuardada() {
+	const { textFont, textFontPath } = configBlocker
+	if (!textFont || textFont === 'Press Start 2P' || !textFontPath) return
+
+	try {
+		const rutaFuente = textFontPath.replace(/\\/g, '/')
+		const fuente = new FontFace(textFont, `url("file:///${rutaFuente}")`)
+		document.fonts.add(await fuente.load())
+	} catch (err) {
+		console.error('No se pudo cargar la fuente guardada:', err)
+	}
 }
 
 //* Arranca la inicializacion
