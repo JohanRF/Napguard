@@ -4,6 +4,7 @@
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<title>NapGuard</title>
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@500&family=Montserrat:wght@600&family=Pacifico&family=Playfair+Display:wght@600&family=Outfit:wght@600&display=swap">
 	<link rel="stylesheet" href="../css/timer.css">
 	<link rel="stylesheet" href="../css/rediseno.css">
 	<script src="https://kit.fontawesome.com/4e26a4ebf9.js" crossorigin="anonymous"></script>
@@ -123,269 +124,248 @@
 	</div>
 
 	<!-- =============================
-    VISTA 1.5: CONFIGURACIÓN
-    Opciones visuales del blocker
+    VISTA 1.5: EDITOR DE LA PANTALLA DE DESCANSO
+    Izquierda: vista previa en vivo. Derecha: Imagen / Fondo y movimiento / Texto del reloj
 	============================== -->
-	<div id="vistaConfig" class="oculto">
-		
-		<!-- Barra superior -->
-		<div class="topBar">
-			<button id="btnVolverConfig">
-				<i class="fa-solid fa-arrow-left"></i>
+	<div id="vistaConfig" class="vistaV2 oculto">
+
+		<header class="barraApp">
+			<button id="btnVolverConfig" class="btnIcono" aria-label="Volver sin guardar">
+				<i class="fa-solid fa-chevron-left"></i>
 			</button>
-			<span class="appName">Confi<span class="accent">g</span></span>
-			<button id="btnModoConfig" title="Cambiar modo claro/oscuro">
-				<i id="iconoModoConfig" class="fa-regular fa-moon"></i>
-			</button>
-		</div>
+			<h1 class="tituloEditor">Pantalla de descanso</h1>
+			<button id="btnCancelarConfig" class="btnSecundario btnBarra">Cancelar</button>
+			<button id="btnAceptarConfig" class="btnGuardar">Guardar cambios</button>
+		</header>
 
-		<div class="settingsBody">
+		<div class="editorCuerpo">
 
-			<!-- TABS de Configuración -->
-			<div class="tabsRow">
-				<button class="tabBtn active" id="tabConfigImagen">Imagen</button>
-				<button class="tabBtn" id="tabConfigFondo">Fondo</button>
-				<button class="tabBtn" id="tabConfigTexto">Texto</button>
-			</div>
+			<!--? Vista previa en vivo -->
+			<aside class="tarjeta editorPreview">
+				<span class="etiquetaTarjeta">Vista previa en vivo</span>
+				<!-- Aquí se mueve #previewCanvas mientras el editor está abierto -->
+				<div id="ranuraPreviewEditor" class="ranuraPreview"></div>
+				<dl class="resumenEditor">
+					<div><dt>Imagen</dt><dd id="resumenImagen">Gato · galería</dd></div>
+					<div><dt>Fondo</dt><dd id="resumenFondo">75 %</dd></div>
+					<div><dt>Texto</dt><dd id="resumenTexto">Press Start 2P · 120 px</dd></div>
+					<div><dt>Movimiento</dt><dd id="resumenMovimiento">Quieta · centro</dd></div>
+				</dl>
+				<span class="espacio"></span>
+				<button id="btnProbarDescanso" class="btnSecundario btnProbar">
+					<i class="fa-solid fa-play"></i> Probar 10 segundos
+				</button>
+			</aside>
 
-			<!-- CONTENIDO TAB: Imagen (galería, GIF/sticker y propias) -->
-			<div id="panelConfigImagen" class="tabPanel">
-				<!-- TABS — siempre visibles -->
-				<div class="tabsRow">
-					<button class="tabBtn active" id="tabImagenes">Imágenes</button>
-					<button class="tabBtn" id="tabGif">GIF/Sticker</button>
-					<button class="tabBtn" id="tabCustom">Custom</button>
-				</div>
+			<section class="editorOpciones">
+				<!-- Pestañas principales -->
+				<nav class="segmentado segmentadoGrande" aria-label="Secciones del editor">
+					<button class="tabBtn active" id="tabConfigImagen">Imagen</button>
+					<button class="tabBtn" id="tabConfigFondo">Fondo y movimiento</button>
+					<button class="tabBtn" id="tabConfigTexto">Texto del reloj</button>
+				</nav>
 
-				<!-- CONTENIDO TAB: Imágenes -->
-				<div id="panelImagenes" class="tabPanel">
-
-					<!-- Vista A — lista de categorías -->
-					<div id="vistaCategorias">
-						<div class="categoriaOpt" data-categoria="animales">
-							<i class="fa-solid fa-paw"></i>
-							<span>Animales</span>
-							<i class="fa-solid fa-chevron-right"></i>
-						</div>
-						<div class="categoriaOpt" data-categoria="anime">
-							<i class="fa-solid fa-star"></i>
-							<span>Anime</span>
-							<i class="fa-solid fa-chevron-right"></i>
-						</div>
-						<div class="categoriaOpt" data-categoria="futbol">
-							<i class="fa-solid fa-futbol"></i>
-							<span>Fútbol</span>
-							<i class="fa-solid fa-chevron-right"></i>
-						</div>
+				<!--? IMAGEN: galería, GIF y stickers, mis imágenes -->
+				<div id="panelConfigImagen" class="panelEditor">
+					<div class="subTabs">
+						<button class="subTab active" id="tabImagenes">Galería</button>
+						<button class="subTab" id="tabGif">GIF y stickers</button>
+						<button class="subTab" id="tabCustom">Mis imágenes</button>
 					</div>
 
-					<!-- Vista B — imágenes de la categoría seleccionada -->
-					<div id="vistaImagenesCat" class="oculto">
-						<div class="contenidoHeader">
-							<button id="btnVolverCategorias">
-								<i class="fa-solid fa-arrow-left"></i>
-							</button>
-							<span id="tituloCategoriaActual">Animales</span>
+					<!-- Galería -->
+					<div id="panelImagenes" class="panelEditor">
+						<div class="chips" id="categoriasGaleria">
+							<button class="chip categoriaChip activo" data-categoria="animales">Animales</button>
+							<button class="chip categoriaChip" data-categoria="anime">Anime</button>
+							<button class="chip categoriaChip" data-categoria="futbol">Fútbol</button>
+							<button class="chip chipPronto" disabled>Paisajes · pronto</button>
 						</div>
 						<div class="imagenesGrid" id="imagenesGrid">
 							<!-- Se generan con JS según la categoría -->
 						</div>
 					</div>
 
-				</div>
-
-				<!-- CONTENIDO TAB: GIF/Sticker -->
-				<div id="panelGif" class="tabPanel oculto">
-					
-					<!-- Buscador -->
-					<div class="gifSearchWrap">
-						<i class="fa-solid fa-magnifying-glass"></i>
-						<input type="text" id="inputBuscarGif" placeholder="Buscar...">
-					</div>
-
-					<!-- Tabs GIF / Sticker -->
-					<div class="gifTabs">
-						<button class="gifTabBtn active" id="btnTabGif">GIFs</button>
-						<button class="gifTabBtn" id="btnTabSticker">Stickers</button>
-					</div>
-
-					<!-- Grid de resultados -->
-					<div class="gifGrid" id="gifGrid">
-						<div class="gifPlaceholder">
-							<i class="fa-solid fa-magnifying-glass"></i>
-							<span>Escribe algo para buscar</span>
+					<!-- GIF y stickers -->
+					<div id="panelGif" class="panelEditor oculto">
+						<div class="filaBuscador">
+							<label class="buscador">
+								<i class="fa-solid fa-magnifying-glass"></i>
+								<input type="text" id="inputBuscarGif" placeholder="Buscar en GIPHY..." aria-label="Buscar GIF o sticker">
+							</label>
+							<div class="segmentado">
+								<button class="gifTabBtn active" id="btnTabGif">GIFs</button>
+								<button class="gifTabBtn" id="btnTabSticker">Stickers</button>
+							</div>
+						</div>
+						<div class="ideasGif">
+							<span>Ideas:</span>
+							<button class="chip ideaGif">relax</button>
+							<button class="chip ideaGif">stretch</button>
+							<button class="chip ideaGif">nap</button>
+							<button class="chip ideaGif">pixel cat</button>
+						</div>
+						<div class="gifGrid" id="gifGrid">
+							<div class="gifPlaceholder">
+								<i class="fa-solid fa-magnifying-glass"></i>
+								<span>Escribe algo o elige una idea</span>
+							</div>
+						</div>
+						<div class="pieGif">
+							<span>Los resultados vienen de GIPHY.</span>
+							<strong>Powered by GIPHY</strong>
 						</div>
 					</div>
 
-				</div>
-
-				<!-- CONTENIDO TAB: Custom -->
-				<div id="panelCustom" class="tabPanel oculto">
-					<div class="customGrid" id="customGrid">
-						<!-- Imágenes del usuario generadas con JS -->
-					</div>
-				</div>
-
-			</div>
-
-			<!-- CONTENIDO TAB: Fondo -->
-			<div id="panelConfigFondo" class="tabPanel oculto">
-				<!-- SECCIÓN 1: Fondo -->
-				<p class="sectionTitle">// FONDO //</p>
-
-				<div class="paramBlock">
-					<div class="paramRow">
-						<span class="paramName">COLOR</span>
-						<input type="color" id="colorFondo" value="#000000">
-					</div>
-				</div>
-
-				<div class="paramBlock">
-					<div class="paramRow">
-						<span class="paramName">DIFUMINADO</span>
-						<span class="paramVal" id="valDifuminado">75%</span>
-					</div>
-					<input type="range" id="sliderDifuminado" min="0" max="100" value="75" step="1">
-				</div>
-
-				<div class="paramBlock">
-					<div class="paramRow">
-						<span class="paramName">TAMAÑO IMAGEN</span>
-						<select id="selectSizeImagen" style="font-family: 'Press Start 2P', monospace; font-size: 7px; background: var(--bgSecundario); border: 1px solid var(--borde); color: var(--texto); padding: 4px; border-radius: 4px; width: 100%;">
-							<option value="grande">Grande (80%)</option>
-							<option value="mediano" selected>Mediano (50%)</option>
-							<option value="pequeno">Pequeño (25%)</option>
-						</select>
-					</div>
-				</div>
-
-				<!-- SECCIÓN 2: Posición -->
-				<div id="seccionPosicion">
-					<p class="sectionTitle">// POSICIÓN //</p>
-
-					<div class="posicionGrid" id="posicionGrid">
-						<div class="posicionZona" data-pos="top-left"></div>
-						<div class="posicionZona" data-pos="top-center"></div>
-						<div class="posicionZona" data-pos="top-right"></div>
-						<div class="posicionZona" data-pos="middle-left"></div>
-						<div class="posicionZona" data-pos="middle-center"></div>
-						<div class="posicionZona" data-pos="middle-right"></div>
-						<div class="posicionZona" data-pos="bottom-left"></div>
-						<div class="posicionZona" data-pos="bottom-center"></div>
-						<div class="posicionZona" data-pos="bottom-right"></div>
-					</div>
-
-					<!-- Opción pantalla completa -->
-					<div class="configOpt" id="optPantallaCompleta">
-						<i class="fa-solid fa-expand"></i>
-						<span>Pantalla completa</span>
-						<div class="toggleSwitch" id="togglePantallaCompleta">
-							<div class="toggleThumb"></div>
+					<!-- Mis imágenes -->
+					<div id="panelCustom" class="panelEditor oculto">
+						<button id="zonaSubir" class="zonaSubir">
+							<i class="fa-solid fa-arrow-up-from-bracket"></i>
+							<strong>Arrastra una imagen o haz clic para elegirla</strong>
+							<span>PNG, JPG, GIF o WEBP · se guarda en tu equipo</span>
+						</button>
+						<div class="cabeceraCustom">
+							<strong>Tus imágenes</strong>
+							<span id="contadorCustom">0 de 21</span>
+						</div>
+						<div class="customGrid" id="customGrid">
+							<!-- Imágenes del usuario generadas con JS -->
 						</div>
 					</div>
 				</div>
 
-				<!-- SECCIÓN 3: Movimiento -->
-				<p class="sectionTitle">// MOVIMIENTO //</p>
-
-				<div class="movimientoOpts">
-					<div class="movimientoOpt selected" data-mov="ninguno">
-						<i class="fa-solid fa-ban"></i>
-						<span>Ninguno</span>
-					</div>
-					<div class="movimientoOpt" data-mov="ltr">
-						<i class="fa-solid fa-arrow-right"></i>
-						<span>Derecha</span>
-					</div>
-					<div class="movimientoOpt" data-mov="rtl">
-						<i class="fa-solid fa-arrow-left"></i>
-						<span>Izquierda</span>
-					</div>
-				</div>
-
-				<!-- Mini opciones — solo visibles cuando hay movimiento activo -->
-				<div id="movimientoOpciones" class="oculto">
-
-					<!-- Tipo de movimiento -->
-					<div class="movimientoTipos">
-						<div class="movimientoTipo selected" data-tipo="atravesar">
-							<i class="fa-solid fa-right-from-bracket"></i>
-							<span>Atravesar</span>
+				<!--? FONDO Y MOVIMIENTO -->
+				<div id="panelConfigFondo" class="panelEditor oculto">
+					<div class="filaTarjetas">
+						<div class="tarjeta tarjetaOpcion">
+							<h2>Fondo</h2>
+							<div class="campoEditor">
+								<span class="nombreCampo">Color</span>
+								<div class="muestras" data-destino="colorFondo">
+									<button class="muestra" data-color="#2b1f17" style="background:#2B1F17" aria-label="Café oscuro"></button>
+									<button class="muestra" data-color="#000000" style="background:#000000" aria-label="Negro"></button>
+									<button class="muestra" data-color="#1e2a33" style="background:#1E2A33" aria-label="Azul noche"></button>
+									<button class="muestra" data-color="#24301f" style="background:#24301F" aria-label="Verde bosque"></button>
+									<label class="muestra muestraOtro" aria-label="Elegir otro color">
+										<i class="fa-solid fa-plus"></i>
+										<input type="color" id="colorFondo" value="#000000">
+									</label>
+								</div>
+							</div>
+							<div class="campoEditor">
+								<div class="campoFila"><label for="sliderDifuminado" class="nombreCampo">Opacidad</label><span class="valorCampo" id="valDifuminado">75 %</span></div>
+								<input type="range" id="sliderDifuminado" min="0" max="100" value="75" step="1">
+							</div>
+							<div class="campoEditor">
+								<span class="nombreCampo">Tamaño de la imagen</span>
+								<div class="segmentado" id="segTamanoImagen">
+									<button class="segmento" data-valor="pequeno">Pequeño</button>
+									<button class="segmento" data-valor="mediano">Mediano</button>
+									<button class="segmento" data-valor="grande">Grande</button>
+								</div>
+							</div>
 						</div>
-						<div class="movimientoTipo" data-tipo="idaVuelta">
-							<i class="fa-solid fa-right-left"></i>
-							<span>Ida y vuelta</span>
+
+						<div class="tarjeta tarjetaPosicion" id="seccionPosicion">
+							<h2>Posición</h2>
+							<div class="posicionGrid" id="posicionGrid">
+								<button class="posicionZona" data-pos="top-left" aria-label="Arriba izquierda"></button>
+								<button class="posicionZona" data-pos="top-center" aria-label="Arriba centro"></button>
+								<button class="posicionZona" data-pos="top-right" aria-label="Arriba derecha"></button>
+								<button class="posicionZona" data-pos="middle-left" aria-label="Centro izquierda"></button>
+								<button class="posicionZona" data-pos="middle-center" aria-label="Centro"></button>
+								<button class="posicionZona" data-pos="middle-right" aria-label="Centro derecha"></button>
+								<button class="posicionZona" data-pos="bottom-left" aria-label="Abajo izquierda"></button>
+								<button class="posicionZona" data-pos="bottom-center" aria-label="Abajo centro"></button>
+								<button class="posicionZona" data-pos="bottom-right" aria-label="Abajo derecha"></button>
+							</div>
+							<p class="notaPosicion">Desactivada mientras la imagen se mueve.</p>
+							<button class="filaInterruptor" id="optPantallaCompleta">
+								Pantalla completa
+								<span class="toggleSwitch" id="togglePantallaCompleta"><span class="toggleThumb"></span></span>
+							</button>
 						</div>
 					</div>
 
-					<!-- Control de velocidad -->
-					<div class="paramBlock">
-						<div class="paramRow">
-							<span class="paramName">VELOCIDAD</span>
-							<span class="paramVal" id="valVelocidad">5</span>
+					<div class="tarjeta tarjetaOpcion">
+						<h2>Movimiento</h2>
+						<div class="segmentado">
+							<button class="segmento movimientoOpt" data-mov="ninguno">Quieta</button>
+							<button class="segmento movimientoOpt" data-mov="ltr">Hacia la derecha →</button>
+							<button class="segmento movimientoOpt" data-mov="rtl">← Hacia la izquierda</button>
 						</div>
-						<input type="range" id="sliderVelocidad" min="1" max="10" value="5" step="1">
+						<div id="movimientoOpciones" class="filaMovimiento oculto">
+							<div class="campoEditor">
+								<span class="nombreCampo">Al llegar al borde</span>
+								<div class="segmentado">
+									<button class="segmento movimientoTipo" data-tipo="atravesar">Atravesar</button>
+									<button class="segmento movimientoTipo" data-tipo="idaVuelta">Ida y vuelta</button>
+								</div>
+							</div>
+							<div class="campoEditor">
+								<div class="campoFila"><label for="sliderVelocidad" class="nombreCampo">Velocidad</label><span class="valorCampo"><span id="valVelocidad">5</span> de 10</span></div>
+								<input type="range" id="sliderVelocidad" min="1" max="10" value="5" step="1">
+							</div>
+						</div>
 					</div>
 				</div>
-			</div>
 
-			<!-- CONTENIDO TAB: Texto -->
-			<div id="panelConfigTexto" class="tabPanel oculto">
-				<!-- SECCIÓN 1: Estilo de Texto -->
-				<p class="sectionTitle">// ESTILO DE TEXTO //</p>
+				<!--? TEXTO DEL RELOJ -->
+				<div id="panelConfigTexto" class="panelEditor oculto">
+					<div class="filaTarjetas">
+						<div class="tarjeta tarjetaOpcion">
+							<h2>Estilo</h2>
+							<div class="campoEditor">
+								<span class="nombreCampo">Color</span>
+								<div class="muestras" data-destino="colorTexto">
+									<button class="muestra" data-color="#f5ecdf" style="background:#F5ECDF" aria-label="Crema"></button>
+									<button class="muestra" data-color="#f2c14e" style="background:#F2C14E" aria-label="Amarillo"></button>
+									<button class="muestra" data-color="#ffffff" style="background:#FFFFFF" aria-label="Blanco"></button>
+									<button class="muestra" data-color="#5a3e28" style="background:#5A3E28" aria-label="Café"></button>
+									<label class="muestra muestraOtro" aria-label="Elegir otro color">
+										<i class="fa-solid fa-plus"></i>
+										<input type="color" id="colorTexto" value="#5a3e28">
+									</label>
+								</div>
+							</div>
+							<div class="campoEditor">
+								<div class="campoFila"><label for="sliderSizeTexto" class="nombreCampo">Tamaño</label><span class="valorCampo"><input type="number" id="valSizeTexto" value="120" min="20" max="250" aria-label="Tamaño en píxeles"> px</span></div>
+								<input type="range" id="sliderSizeTexto" min="20" max="250" value="120" step="1">
+							</div>
+						</div>
 
-				<div class="paramBlock">
-					<div class="paramRow">
-						<span class="paramName">COLOR</span>
-						<input type="color" id="colorTexto" value="#5a3e28">
+						<div class="tarjeta tarjetaPosicion">
+							<h2>Posición del reloj</h2>
+							<div class="posicionGrid" id="posicionTextoGrid">
+								<button class="posicionZona posicionZonaTexto" data-pos="top-left" aria-label="Arriba izquierda"></button>
+								<button class="posicionZona posicionZonaTexto" data-pos="top-center" aria-label="Arriba centro"></button>
+								<button class="posicionZona posicionZonaTexto" data-pos="top-right" aria-label="Arriba derecha"></button>
+								<button class="posicionZona posicionZonaTexto" data-pos="middle-left" aria-label="Centro izquierda"></button>
+								<button class="posicionZona posicionZonaTexto" data-pos="middle-center" aria-label="Centro"></button>
+								<button class="posicionZona posicionZonaTexto" data-pos="middle-right" aria-label="Centro derecha"></button>
+								<button class="posicionZona posicionZonaTexto" data-pos="bottom-left" aria-label="Abajo izquierda"></button>
+								<button class="posicionZona posicionZonaTexto" data-pos="bottom-center" aria-label="Abajo centro"></button>
+								<button class="posicionZona posicionZonaTexto" data-pos="bottom-right" aria-label="Abajo derecha"></button>
+							</div>
+						</div>
+					</div>
+
+					<div class="tarjeta tarjetaOpcion">
+						<div class="campoFila">
+							<h2>Fuente</h2>
+							<span class="notaFuente">Se descarga una vez y funciona sin internet</span>
+						</div>
+						<div class="fuentesGrid" id="fuentesGrid">
+							<button class="fuenteOpt" data-fuente="Press Start 2P"><span style="font-family:'Press Start 2P',monospace;font-size:15px">05:00</span><small>Press Start 2P</small></button>
+							<button class="fuenteOpt" data-fuente="Roboto"><span style="font-family:'Roboto',sans-serif;font-weight:500">05:00</span><small>Roboto</small></button>
+							<button class="fuenteOpt" data-fuente="Montserrat"><span style="font-family:'Montserrat',sans-serif;font-weight:600">05:00</span><small>Montserrat</small></button>
+							<button class="fuenteOpt" data-fuente="Pacifico"><span style="font-family:'Pacifico',cursive">05:00</span><small>Pacifico</small></button>
+							<button class="fuenteOpt" data-fuente="Playfair Display"><span style="font-family:'Playfair Display',serif;font-weight:600">05:00</span><small>Playfair Display</small></button>
+							<button class="fuenteOpt" data-fuente="Outfit"><span style="font-family:'Outfit',sans-serif;font-weight:600">05:00</span><small>Outfit</small></button>
+						</div>
 					</div>
 				</div>
-
-				<div class="paramBlock">
-					<div class="paramRow">
-						<span class="paramName">TAMAÑO (PX)</span>
-						<input type="number" class="paramVal" id="valSizeTexto" value="120" min="20" max="250">
-					</div>
-					<input type="range" id="sliderSizeTexto" min="20" max="250" value="120" step="1">
-				</div>
-
-				<!-- SECCIÓN 2: Posición de Texto -->
-				<p class="sectionTitle">// POSICIÓN DE TEXTO //</p>
-
-				<div class="posicionGrid" id="posicionTextoGrid">
-					<div class="posicionZonaTexto posicionZona" data-pos="top-left"><div class="posicionPunto"></div></div>
-					<div class="posicionZonaTexto posicionZona" data-pos="top-center"><div class="posicionPunto"></div></div>
-					<div class="posicionZonaTexto posicionZona" data-pos="top-right"><div class="posicionPunto"></div></div>
-					<div class="posicionZonaTexto posicionZona" data-pos="middle-left"><div class="posicionPunto"></div></div>
-					<div class="posicionZonaTexto posicionZona" data-pos="middle-center"><div class="posicionPunto"></div></div>
-					<div class="posicionZonaTexto posicionZona" data-pos="middle-right"><div class="posicionPunto"></div></div>
-					<div class="posicionZonaTexto posicionZona" data-pos="bottom-left"><div class="posicionPunto"></div></div>
-					<div class="posicionZonaTexto posicionZona" data-pos="bottom-center"><div class="posicionPunto"></div></div>
-					<div class="posicionZonaTexto posicionZona" data-pos="bottom-right"><div class="posicionPunto"></div></div>
-				</div>
-
-				<!-- SECCIÓN 3: Fuente Tipográfica -->
-				<p class="sectionTitle">// FUENTE //</p>
-
-				<div class="paramBlock">
-					<div class="paramRow">
-						<span class="paramName">FUENTE</span>
-						<select id="selectFuenteTexto" style="font-family: 'Press Start 2P', monospace; font-size: 7px; background: var(--bgSecundario); border: 1px solid var(--borde); color: var(--texto); padding: 4px; border-radius: 4px; width: 100%;">
-							<option value="Press Start 2P">Press Start 2P (Default)</option>
-							<option value="Roboto">Roboto (Sans-serif)</option>
-							<option value="Montserrat">Montserrat (Geometric)</option>
-							<option value="Pacifico">Pacifico (Handwritten)</option>
-							<option value="Playfair Display">Playfair Display (Serif)</option>
-							<option value="Outfit">Outfit (Modern)</option>
-						</select>
-					</div>
-				</div>
-			</div>
-
-			<div class="configBotones">
-				<button id="btnCancelarConfig">CANCELAR</button>
-				<button id="btnAceptarConfig">ACEPTAR</button>
-			</div>
+			</section>
 		</div>
 	</div>
 

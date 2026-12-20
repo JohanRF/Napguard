@@ -1,5 +1,5 @@
 //? PRELOAD.JS - Puente entre main.js y las vistas
-const { contextBridge, ipcRenderer } = require("electron")
+const { contextBridge, ipcRenderer, webUtils } = require("electron")
 
 //* Crea un objeto llamado 'api' accesible desde timer.js como window.api
 contextBridge.exposeInMainWorld('api', {
@@ -32,6 +32,9 @@ contextBridge.exposeInMainWorld('api', {
 
 	// Abre el explorador de archivos para elegir imagen
 	seleccionarImagenCustom: () => ipcRenderer.invoke('seleccionar-imagen-custom'),
+
+	// Ruta en disco de un archivo arrastrado a la ventana (para "Mis imágenes")
+	rutaDeArchivo: (archivo) => webUtils.getPathForFile(archivo),
 
 	// Guarda una imagen custom copiándola a la carpeta de datos
 	guardarImagenCustom: (rutaOrigen) => ipcRenderer.invoke('guardar-imagen-custom', rutaOrigen),

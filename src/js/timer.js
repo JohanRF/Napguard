@@ -91,7 +91,7 @@ sincronizarSlider(sliderCiclos, valCiclos, (v) => { ciclosTotales = v })
 
 //* Botones rápidos (15, 25, 45...): mueven el deslizador como si lo arrastrara el usuario
 const slidersPorCampo = { concentracion: sliderConcentracion, descanso: sliderDescanso }
-document.querySelectorAll('.chips').forEach(grupo => {
+document.querySelectorAll('.chips[data-campo]').forEach(grupo => {
 	const slider = slidersPorCampo[grupo.dataset.campo]
 	grupo.querySelectorAll('.chip').forEach(chip => {
 		chip.addEventListener('click', () => {
@@ -234,7 +234,6 @@ function toggleModo() {
 	iconoModo.className = `fa-regular ${iconoClase}`;
 	iconoModo2.className = `fa-regular ${iconoClase}`;
 
-	document.getElementById('iconoModoConfig').className = `fa-regular ${iconoClase}`;
 
 	//Guarda el modo actual inmediatamente
 	guardarConfigActual()
@@ -244,9 +243,10 @@ function toggleModo() {
 btnModo.addEventListener('click', toggleModo);
 btnModo2.addEventListener('click', toggleModo);
 
-document.getElementById('btnModoConfig').addEventListener('click', toggleModo);
 
-//? 5.1 CONFIG VISUAL — Fondo y Texto
+//? 5.1 EDITOR DE LA PANTALLA DE DESCANSO
+// Los controles cambian configBlocker al momento, así la vista previa se ve en vivo.
+// configTemporal y personajeTemporal guardan lo anterior por si el usuario cancela.
 
 const colorFondo = document.getElementById('colorFondo')
 const sliderDifuminado = document.getElementById('sliderDifuminado')
@@ -254,36 +254,31 @@ const valDifuminado = document.getElementById('valDifuminado')
 const btnAceptarConfig = document.getElementById('btnAceptarConfig')
 const btnCancelarConfig = document.getElementById('btnCancelarConfig')
 const togglePantallaCompleta = document.getElementById('togglePantallaCompleta')
+const seccionPosicion = document.getElementById('seccionPosicion')
+const movimientoOpciones = document.getElementById('movimientoOpciones')
+const sliderVelocidad = document.getElementById('sliderVelocidad')
+const valVelocidad = document.getElementById('valVelocidad')
 
-// Referencias a los tabs de Configuración
+// Pestañas principales y sus paneles
 const tabConfigImagen = document.getElementById('tabConfigImagen')
 const tabConfigFondo = document.getElementById('tabConfigFondo')
 const tabConfigTexto = document.getElementById('tabConfigTexto')
-
-// Referencias a los paneles de Configuración
 const panelConfigImagen = document.getElementById('panelConfigImagen')
 const panelConfigFondo = document.getElementById('panelConfigFondo')
 const panelConfigTexto = document.getElementById('panelConfigTexto')
 
-// Referencias a los nuevos controles del Tab TEXTO
+// Controles del texto del reloj
 const colorTexto = document.getElementById('colorTexto')
 const sliderSizeTexto = document.getElementById('sliderSizeTexto')
 const valSizeTexto = document.getElementById('valSizeTexto')
-const selectFuenteTexto = document.getElementById('selectFuenteTexto')
 
-// Función para alternar tabs de configuración
 function cambiarTabConfig(tabActivo, panelActivo) {
-    [tabConfigImagen, tabConfigFondo, tabConfigTexto].forEach(t => {
-        t.classList.remove('active');
-    });
-    [panelConfigImagen, panelConfigFondo, panelConfigTexto].forEach(p => {
-        p.classList.add('oculto');
-    });
-    tabActivo.classList.add('active');
-    panelActivo.classList.remove('oculto');
+    [tabConfigImagen, tabConfigFondo, tabConfigTexto].forEach(t => t.classList.remove('active'))
+    ;[panelConfigImagen, panelConfigFondo, panelConfigTexto].forEach(p => p.classList.add('oculto'))
+    tabActivo.classList.add('active')
+    panelActivo.classList.remove('oculto')
 }
 
-// Eventos para cambiar tabs
 tabConfigImagen.addEventListener('click', () => cambiarTabConfig(tabConfigImagen, panelConfigImagen))
 tabConfigFondo.addEventListener('click', () => cambiarTabConfig(tabConfigFondo, panelConfigFondo))
 tabConfigTexto.addEventListener('click', () => cambiarTabConfig(tabConfigTexto, panelConfigTexto))
@@ -310,207 +305,221 @@ let configBlocker = {
 let configTemporal = {...configBlocker}
 let personajeTemporal = null
 
-//* Al abrir Config carga los valores actuales en los controles
-btnOpciones.addEventListener('click', ()=>{
-	vistaSettings.classList.add('oculto');
-	vistaConfig.classList.remove('oculto');
+//* Marca como elegido el botón de un grupo cuyo dataset coincide con el valor
+function marcarElegido(selector, campo, valor, clase = 'selected') {
+    document.querySelectorAll(selector).forEach(el => el.classList.toggle(clase, el.dataset[campo] === valor))
+}
 
-	// La imagen elegida también se puede cancelar
+//* Marca la muestra de color que coincide con el color actual (o el "+" si es otro)
+function marcarMuestra(grupo, color) {
+    const muestras = document.querySelectorAll(`.muestras[data-destino="${grupo}"] .muestra`)
+    let alguna = false
+    muestras.forEach(m => {
+        const igual = m.dataset.color && m.dataset.color === color.toLowerCase()
+        m.classList.toggle('elegida', !!igual)
+        if (igual) alguna = true
+    })
+    const otro = document.querySelector(`.muestras[data-destino="${grupo}"] .muestraOtro`)
+    otro.classList.toggle('elegida', !alguna)
+}
+
+//* Pone en los controles los valores de configBlocker
+function cargarControles() {
+    const c = configBlocker
+    colorFondo.value = c.colorFondo
+    marcarMuestra('colorFondo', c.colorFondo)
+    sliderDifuminado.value = c.difuminado
+    valDifuminado.textContent = `${c.difuminado} %`
+    marcarElegido('#segTamanoImagen .segmento', 'valor', c.tamanoImagen || 'mediano', 'active')
+    marcarElegido('#posicionGrid .posicionZona', 'pos', c.posicion)
+    togglePantallaCompleta.classList.toggle('active', !!c.pantallaCompleta)
+    marcarElegido('.movimientoOpt', 'mov', c.movimiento, 'active')
+    marcarElegido('.movimientoTipo', 'tipo', c.tipoMovimiento || 'atravesar', 'active')
+    sliderVelocidad.value = c.velocidad || 5
+    valVelocidad.textContent = c.velocidad || 5
+    const seMueve = c.movimiento !== 'ninguno'
+    movimientoOpciones.classList.toggle('oculto', !seMueve)
+    seccionPosicion.classList.toggle('desactivado', seMueve)
+
+    colorTexto.value = c.textColor || '#5a3e28'
+    marcarMuestra('colorTexto', colorTexto.value)
+    sliderSizeTexto.value = c.textSize || 120
+    valSizeTexto.value = c.textSize || 120
+    marcarElegido('#posicionTextoGrid .posicionZona', 'pos', c.textPosition || 'middle-center')
+    marcarElegido('.fuenteOpt', 'fuente', c.textFont || 'Press Start 2P')
+}
+
+//* Lee los controles y los aplica a configBlocker; la vista previa se redibuja al momento
+function aplicarControles() {
+    const elegido = (selector, campo, porDefecto) => {
+        const el = document.querySelector(selector)
+        return el ? el.dataset[campo] : porDefecto
+    }
+    const fuente = elegido('.fuenteOpt.selected', 'fuente', 'Press Start 2P')
+    configBlocker = {
+        ...configBlocker,
+        colorFondo: colorFondo.value,
+        difuminado: parseInt(sliderDifuminado.value),
+        tamanoImagen: elegido('#segTamanoImagen .segmento.active', 'valor', 'mediano'),
+        posicion: elegido('#posicionGrid .posicionZona.selected', 'pos', 'middle-center'),
+        pantallaCompleta: togglePantallaCompleta.classList.contains('active'),
+        movimiento: elegido('.movimientoOpt.active', 'mov', 'ninguno'),
+        tipoMovimiento: elegido('.movimientoTipo.active', 'tipo', 'atravesar'),
+        velocidad: parseInt(sliderVelocidad.value),
+        textColor: colorTexto.value,
+        textSize: parseInt(sliderSizeTexto.value),
+        textPosition: elegido('#posicionTextoGrid .posicionZona.selected', 'pos', 'middle-center'),
+        // Si cambia la fuente, la ruta descargada ya no sirve: se pide de nuevo al guardar
+        textFontPath: fuente === configBlocker.textFont ? configBlocker.textFontPath : null,
+        textFont: fuente,
+    }
+    const seMueve = configBlocker.movimiento !== 'ninguno'
+    movimientoOpciones.classList.toggle('oculto', !seMueve)
+    seccionPosicion.classList.toggle('desactivado', seMueve)
+    actualizarPreview()
+}
+
+//* Botones de un solo elegido dentro de un grupo (segmentos, posiciones, fuentes)
+function grupoElegible(selector, clase) {
+    document.querySelectorAll(selector).forEach(boton => {
+        boton.addEventListener('click', () => {
+            if (boton.disabled) return
+            document.querySelectorAll(selector).forEach(b => b.classList.remove(clase))
+            boton.classList.add(clase)
+            aplicarControles()
+        })
+    })
+}
+grupoElegible('#segTamanoImagen .segmento', 'active')
+grupoElegible('#posicionGrid .posicionZona', 'selected')
+grupoElegible('#posicionTextoGrid .posicionZona', 'selected')
+grupoElegible('.movimientoOpt', 'active')
+grupoElegible('.movimientoTipo', 'active')
+grupoElegible('.fuenteOpt', 'selected')
+
+//* Muestras de color: ponen el color en su input y lo aplican
+document.querySelectorAll('.muestras').forEach(grupo => {
+    const input = document.getElementById(grupo.dataset.destino)
+    grupo.querySelectorAll('.muestra[data-color]').forEach(m => {
+        m.addEventListener('click', () => {
+            input.value = m.dataset.color
+            marcarMuestra(grupo.dataset.destino, input.value)
+            aplicarControles()
+        })
+    })
+    input.addEventListener('input', () => {
+        marcarMuestra(grupo.dataset.destino, input.value)
+        aplicarControles()
+    })
+})
+
+sliderDifuminado.addEventListener('input', () => {
+    valDifuminado.textContent = `${sliderDifuminado.value} %`
+    aplicarControles()
+})
+
+sliderVelocidad.addEventListener('input', () => {
+    valVelocidad.textContent = sliderVelocidad.value
+    aplicarControles()
+})
+
+//* Tamaño del texto: slider y caja numérica sincronizados
+sincronizarSlider(sliderSizeTexto, valSizeTexto, () => aplicarControles())
+
+document.getElementById('optPantallaCompleta').addEventListener('click', () => {
+    if (seccionPosicion.classList.contains('desactivado')) return
+    togglePantallaCompleta.classList.toggle('active')
+    aplicarControles()
+})
+
+//* La vista previa (con la captura del escritorio) se usa en las dos pantallas:
+//  mientras el editor está abierto vive en su columna izquierda
+const ranuraPreviewEditor = document.getElementById('ranuraPreviewEditor')
+const tarjetaPreview = document.getElementById('previewBlocker')
+const resumenDescanso = document.getElementById('resumenDescanso')
+
+function moverPreview(alEditor) {
+    if (alEditor) ranuraPreviewEditor.appendChild(previewCanvas)
+    else tarjetaPreview.insertBefore(previewCanvas, resumenDescanso)
+    // Al mover un video en la página se pausa: lo reanuda
+    const video = document.getElementById('previewEscritorio')
+    if (video.srcObject) video.play().catch(() => {})
+}
+
+//* Abre el editor con los valores guardados
+btnOpciones.addEventListener('click', ()=>{
+	vistaSettings.classList.add('oculto')
+	vistaConfig.classList.remove('oculto')
+
+	// Copia de seguridad por si cancela
+	configTemporal = {...configBlocker}
 	personajeTemporal = personaje
 
-	// Al abrir, siempre mostramos la pestaña de Imagen por defecto
-	cambiarTabConfig(tabConfigImagen, panelConfigImagen);
+	cargarControles()
+	abrirPestanaDeImagenActual()
+	cambiarTabConfig(tabConfigImagen, panelConfigImagen)
 
-	// Aplica valores guardados a los controles visuales del FONDO
-	colorFondo.value = configBlocker.colorFondo
-	sliderDifuminado.value = configBlocker.difuminado
-	valDifuminado.textContent = `${configBlocker.difuminado}%`
-
-    // ... todo tu código existente de carga de valores ...
-	configTemporal = {...configBlocker};
-
-    // 👇 Solo agrega estas dos líneas al final
+	moverPreview(true)
 	actualizarPreview()
 	activarPreviewEscritorio()
-
-	// Marca posicion activa del fondo
-	document.querySelectorAll('#posicionGrid .posicionZona').forEach(z =>{
-		z.classList.toggle('selected', z.dataset.pos === configBlocker.posicion);
-	})
-
-	// Marca movimiento activo
-	document.querySelectorAll('.movimientoOpt').forEach(m =>{
-		m.classList.toggle('selected', m.dataset.mov === configBlocker.movimiento);
-	})
-
-	// Toggle pantalla completa
-	togglePantallaCompleta.classList.toggle('active', configBlocker.pantallaCompleta);
-
-	// Muestra mini opciones de mov solo si el movimiento no es 'ninguno
-	if (configBlocker.movimiento !== 'ninguno') {
-		movimientoOpciones.classList.remove('oculto');
-		document.getElementById('seccionPosicion').classList.add('desactivado')
-	}else{
-		movimientoOpciones.classList.add('oculto');
-		document.getElementById('seccionPosicion').classList.remove('desactivado')
-	}
-
-	document.querySelectorAll('.movimientoTipo').forEach(t =>{
-		t.classList.toggle('selected', t.dataset.tipo === configBlocker.tipoMovimiento);
-	})
-
-	sliderVelocidad.value = configBlocker.velocidad || 5;
-	valVelocidad.textContent = configBlocker.velocidad || 5;
-	
-	// Aplica valores guardados a los controles del TEXTO
-	colorTexto.value = configBlocker.textColor || '#5a3e28'
-	sliderSizeTexto.value = configBlocker.textSize || 120
-	valSizeTexto.value = configBlocker.textSize || 120
-
-	// Marca posicion activa de texto
-	document.querySelectorAll('#posicionTextoGrid .posicionZonaTexto').forEach(z =>{
-		z.classList.toggle('selected', z.dataset.pos === (configBlocker.textPosition || 'middle-center'));
-	})
-
-	// Carga la fuente seleccionada
-	selectFuenteTexto.value = configBlocker.textFont || 'Press Start 2P'
-
-	//Guarda copia por si cancela
-	configTemporal = {...configBlocker};
 })
 
-//* Actualiza el porcentaje de difuminado en tiempo real
-sliderDifuminado.addEventListener('input', () => {
-    valDifuminado.textContent = `${sliderDifuminado.value}%`
-})
+//* Cierra el editor y vuelve a la pantalla principal
+function cerrarEditor() {
+    vistaConfig.classList.add('oculto')
+    vistaSettings.classList.remove('oculto')
+    moverPreview(false)
+    actualizarPreview()
+}
 
-//* Sincroniza el slider y caja de texto de tamaño de fuente
-sincronizarSlider(sliderSizeTexto, valSizeTexto, () => {})
-
-//* Selección de posición del fondo
-document.querySelectorAll('#posicionGrid .posicionZona').forEach(zona => {
-    zona.addEventListener('click', () => {
-        document.querySelectorAll('#posicionGrid .posicionZona').forEach(z => z.classList.remove('selected'))
-        zona.classList.add('selected')
-    })
-})
-
-//* Selección de posición del texto
-document.querySelectorAll('#posicionTextoGrid .posicionZonaTexto').forEach(zona => {
-    zona.addEventListener('click', () => {
-        document.querySelectorAll('#posicionTextoGrid .posicionZonaTexto').forEach(z => z.classList.remove('selected'))
-        zona.classList.add('selected')
-    })
-})
-
-//* Toggle pantalla completa
-togglePantallaCompleta.addEventListener('click', () => {
-    togglePantallaCompleta.classList.toggle('active')
-})
-
-//* Referencia a las mini opciones de movimiento
-const movimientoOpciones = document.getElementById('movimientoOpciones');
-const sliderVelocidad = document.getElementById('sliderVelocidad');
-const valVelocidad = document.getElementById('valVelocidad'); 
-
-// Seleccion de movimiento -- muestra u oculta mini opciones:
-document.querySelectorAll('.movimientoOpt').forEach(opt => {
-    opt.addEventListener('click', () => {
-        document.querySelectorAll('.movimientoOpt').forEach(o => o.classList.remove('selected'))
-        opt.classList.add('selected')
-
-        const seccionPosicion = document.getElementById('seccionPosicion')
-
-		//Si elige Ninguno oculta las mini opciones y reactiva posición
-		if (opt.dataset.mov === 'ninguno') {
-			movimientoOpciones.classList.add('oculto')
-            seccionPosicion.classList.remove('desactivado')
-		} else {
-            // Muestra mini opciones y desactiva posición
-			movimientoOpciones.classList.remove('oculto')
-            seccionPosicion.classList.add('desactivado')
-		}
-    })
-})
-
-//Selecciona de tipo -- Atravesar o Ida y vuelta
-document.querySelectorAll('.movimientoTipo').forEach(tipo =>{
-	tipo.addEventListener('click', ()=>{
-		document.querySelectorAll('.movimientoTipo').forEach(t => t.classList.remove('selected'));
-		tipo.classList.add('selected');
-	})
-})
-
-//Actualiza el valor de velocidad en tiempo real
-sliderVelocidad.addEventListener('input', ()=>{
-	valVelocidad.textContent = sliderVelocidad.value;
-})
-
-//* ACEPTAR — guarda los cambios y vuelve a settings
-btnAceptarConfig.addEventListener('click', async () => {
-    const posSeleccionada = document.querySelector('#posicionGrid .posicionZona.selected')
-    const posTextoSeleccionada = document.querySelector('#posicionTextoGrid .posicionZonaTexto.selected')
-    const movSeleccionado = document.querySelector('.movimientoOpt.selected')
-
-	const tipoSeleccionado = document.querySelector('.movimientoTipo.selected')
-	const movActivo = movSeleccionado ? movSeleccionado.dataset.mov : 'ninguno'
-
-    // Fuente seleccionada
-    const fuenteElegida = selectFuenteTexto.value
-    let fontPathLocal = null
-
-    // Desactivamos temporalmente el botón de aceptar para evitar doble clic mientras se descarga la fuente
-    btnAceptarConfig.disabled = true
-    btnAceptarConfig.textContent = 'DESCARGANDO FUENTE...'
-
+//* Se asegura de que la fuente elegida esté descargada (para la pantalla de bloqueo)
+async function prepararFuente() {
+    const fuente = configBlocker.textFont
+    if (!fuente || fuente === 'Press Start 2P' || configBlocker.textFontPath) return
     try {
-        if (fuenteElegida !== 'Press Start 2P') {
-            fontPathLocal = await window.api.descargarFuente(fuenteElegida)
-        }
+        configBlocker.textFontPath = await window.api.descargarFuente(fuente)
     } catch (e) {
         console.error('Error al procesar la fuente:', e)
     }
+}
 
+//* GUARDAR — descarga la fuente si hace falta, guarda y vuelve
+btnAceptarConfig.addEventListener('click', async () => {
+    btnAceptarConfig.disabled = true
+    btnAceptarConfig.textContent = 'Guardando...'
+    await prepararFuente()
     btnAceptarConfig.disabled = false
-    btnAceptarConfig.textContent = 'ACEPTAR'
+    btnAceptarConfig.textContent = 'Guardar cambios'
 
-    // Guarda todos los valores actuales
-    configBlocker = {
-        colorFondo: colorFondo.value,
-        difuminado: parseInt(sliderDifuminado.value),
-		tamanoImagen: document.getElementById('selectSizeImagen').value,
-        posicion: posSeleccionada ? posSeleccionada.dataset.pos : 'middle-center',
-        pantallaCompleta: togglePantallaCompleta.classList.contains('active'),
-        movimiento: movActivo,
-		tipoMovimiento: tipoSeleccionado ? tipoSeleccionado.dataset.tipo : 'atravesar',
-		velocidad: parseInt(sliderVelocidad.value),
-        // Nuevos campos de texto
-        textColor: colorTexto.value,
-        textSize: parseInt(sliderSizeTexto.value),
-        textPosition: posTextoSeleccionada ? posTextoSeleccionada.dataset.pos : 'middle-center',
-        textFont: fuenteElegida,
-        textFontPath: fontPathLocal
-    }
-
-    // Persistimos en disco para que no se pierdan las configuraciones
     guardarConfigActual()
-
-    vistaConfig.classList.add('oculto')
-    vistaSettings.classList.remove('oculto')
-    actualizarPreview()
+    cerrarEditor()
 })
 
-//* CANCELAR y VOLVER — descartan cambios
+//* CANCELAR y VOLVER — descartan los cambios
 function descartarCambiosConfig() {
     configBlocker = { ...configTemporal }
     personaje = personajeTemporal
-    vistaConfig.classList.add('oculto')
-    vistaSettings.classList.remove('oculto')
-    actualizarPreview()
+    cerrarEditor()
 }
 
 btnCancelarConfig.addEventListener('click', descartarCambiosConfig)
 btnVolverConfig.addEventListener('click', descartarCambiosConfig)
+
+//* PROBAR 10 SEGUNDOS — muestra la pantalla de descanso con lo que se ve en la vista previa.
+//  No guarda nada: el editor sigue abierto al terminar (o al pulsar ESC)
+const btnProbarDescanso = document.getElementById('btnProbarDescanso')
+btnProbarDescanso.addEventListener('click', async () => {
+    if (enDescanso || corriendo) return
+    btnProbarDescanso.disabled = true
+    await prepararFuente()
+    window.api.abrirBlocker({
+        personaje: personaje,
+        segundos: 10,
+        configBlocker: configBlocker,
+    })
+    // Evita abrir varias pruebas seguidas
+    setTimeout(() => { btnProbarDescanso.disabled = false }, 2000)
+})
 
 //? 5.2 PREVIEW — vista previa del blocker en tiempo real
 
@@ -520,7 +529,14 @@ const previewImg = document.getElementById('previewImg')
 // Intervalo de animación del preview
 let animPreview = null
 
-// Actualiza el preview con los valores actuales de los controles
+// Nombres cortos para las 9 posiciones
+const NOMBRES_POSICION = {
+    'top-left': 'arriba izquierda', 'top-center': 'arriba', 'top-right': 'arriba derecha',
+    'middle-left': 'izquierda', 'middle-center': 'centro', 'middle-right': 'derecha',
+    'bottom-left': 'abajo izquierda', 'bottom-center': 'abajo', 'bottom-right': 'abajo derecha',
+}
+
+// Actualiza el preview con los valores actuales de configBlocker
 function actualizarPreview() {
     // Actualiza el tiempo de descanso real configurado
     const tiempoPreview = document.getElementById('previewTiempo')
@@ -569,11 +585,8 @@ function actualizarPreview() {
     if (!personaje) {
         // Sin selección — muestra el gato por defecto
         previewImg.src = '../assets/images/animales/gato.png'
-    } else if (personaje.startsWith('http')) {
-        // Es una URL de Giphy
-        previewImg.src = personaje
-    } else if (personaje.includes(':\\') || personaje.includes('AppData')) {
-        // Es una ruta absoluta local de Custom
+    } else if (esGif(personaje) || esPropia(personaje)) {
+        // URL de Giphy o ruta absoluta de una imagen propia
         previewImg.src = personaje
     } else {
         // Es un nombre/ruta relativa de assets (ej: 'animales/gato.png')
@@ -583,7 +596,8 @@ function actualizarPreview() {
     // Aplica estilos del texto al previewTiempo
     if (tiempoPreview) {
         tiempoPreview.style.color = configBlocker.textColor || '#ffffff'
-        const ratio = 180 / window.screen.height
+        // Escala el tamaño real al alto de la vista previa
+        const ratio = (previewCanvas.offsetHeight || 180) / window.screen.height
         const tamanoEscalado = Math.max(8, Math.round((configBlocker.textSize || 120) * ratio))
         tiempoPreview.style.fontSize = `${tamanoEscalado}px`
         tiempoPreview.style.fontFamily = configBlocker.textFont
@@ -594,9 +608,9 @@ function actualizarPreview() {
         aplicarPosicion(tiempoPreview, POSICIONES_TEXTO, configBlocker.textPosition, 'top-center')
     }
 
-    // Resumen en texto bajo la vista previa: "Gato · fondo 75 % · quieta"
-    const resumen = document.getElementById('resumenDescanso')
-    if (resumen) resumen.textContent = describirDescanso()
+    // Resúmenes en texto: bajo la vista previa principal y en el editor
+    if (resumenDescanso) resumenDescanso.textContent = describirDescanso()
+    actualizarResumenEditor()
 
     // Limpia animación anterior si existía
     if (animPreview) {
@@ -635,21 +649,52 @@ function actualizarPreview() {
     }
 }
 
+//* Tipos de imagen elegida
+function esGif(p) { return !!p && p.startsWith('http') }
+function esPropia(p) { return !!p && (p.includes(':\\') || p.includes('AppData')) }
+
+//* Nombre de la imagen elegida: "Gato", "GIF de GIPHY" o el nombre del archivo propio
+function nombreImagen() {
+    if (esGif(personaje)) return 'GIF de GIPHY'
+    if (esPropia(personaje)) return personaje.split(/[\\/]/).pop()
+    const todas = Object.values(imagenesPorCategoria).flat()
+    const encontrada = todas.find(img => img.archivo === (personaje || 'animales/gato.png'))
+    return encontrada ? encontrada.nombre : 'Gato'
+}
+
 //* Describe en pocas palabras el diseño del descanso actual
 function describirDescanso() {
-    let nombre = 'Gato'
-    if (personaje && personaje.startsWith('http')) {
-        nombre = 'GIF de Giphy'
-    } else if (personaje && (personaje.includes(':\\') || personaje.includes('AppData'))) {
-        nombre = 'Imagen propia'
-    } else if (personaje) {
-        const todas = Object.values(imagenesPorCategoria).flat()
-        const encontrada = todas.find(img => img.archivo === personaje)
-        if (encontrada) nombre = encontrada.nombre
-    }
+    let nombre = nombreImagen()
+    if (esPropia(personaje)) nombre = 'Imagen propia'
     const movimientos = { ninguno: 'quieta', ltr: 'camina a la derecha', rtl: 'camina a la izquierda' }
     const movimiento = movimientos[configBlocker.movimiento] || 'quieta'
     return `${nombre} · fondo ${configBlocker.difuminado} % · ${movimiento}`
+}
+
+//* Ficha de la izquierda del editor: Imagen, Fondo, Texto y Movimiento
+function actualizarResumenEditor() {
+    const c = configBlocker
+    const origen = esGif(personaje) ? '' : esPropia(personaje) ? ' · propia' : ' · galería'
+    const tamanos = { pequeno: 'pequeño', mediano: 'mediano', grande: 'grande' }
+    document.getElementById('resumenImagen').textContent =
+        `${nombreImagen()}${origen} · ${tamanos[c.tamanoImagen] || 'mediano'}`
+
+    const muestra = document.querySelector(`.muestras[data-destino="colorFondo"] .muestra[data-color="${c.colorFondo.toLowerCase()}"]`)
+    const color = muestra ? muestra.getAttribute('aria-label') : c.colorFondo.toUpperCase()
+    document.getElementById('resumenFondo').textContent = `${color} · ${c.difuminado} %`
+
+    document.getElementById('resumenTexto').textContent =
+        `${c.textFont || 'Press Start 2P'} · ${c.textSize || 120} px · ${NOMBRES_POSICION[c.textPosition] || 'centro'}`
+
+    let movimiento
+    if (c.movimiento === 'ninguno') {
+        movimiento = `Quieta · ${c.pantallaCompleta ? 'pantalla completa' : (NOMBRES_POSICION[c.posicion] || 'centro')}`
+    } else {
+        const lado = c.movimiento === 'ltr' ? 'Derecha' : 'Izquierda'
+        const tipo = c.tipoMovimiento === 'idaVuelta' ? 'ida y vuelta' : 'atravesar'
+        movimiento = `${lado} · ${tipo} · ${c.velocidad || 5}`
+    }
+    document.getElementById('resumenMovimiento').textContent = movimiento
 }
 
 //Captura de pantalla que alimenta la vista previa (una sola a la vez)
@@ -701,30 +746,16 @@ function actualizarPreviewDebounced() {
 // Preview en vivo desde Settings — cuando cambia el descanso
 sliderDescanso.addEventListener('input', actualizarPreviewDebounced)
 
-// Preview en vivo desde Config — cuando cambia cualquier opción
-colorFondo.addEventListener('input', actualizarPreview)
-sliderDifuminado.addEventListener('input', actualizarPreview)
-document.getElementById('selectSizeImagen').addEventListener('change', actualizarPreview)
-
-//? 6. DISEÑO DE DESCANSO - navegacion entre casillas
-//* Referencias a los tabs
+//? 6. IMAGEN — galería, GIF y stickers, mis imágenes
 const tabImagenes = document.getElementById('tabImagenes')
 const tabGif = document.getElementById('tabGif')
 const tabCustom = document.getElementById('tabCustom')
 
-//* Referencias a los paneles
 const panelImagenes = document.getElementById('panelImagenes')
 const panelGif = document.getElementById('panelGif')
 const panelCustom = document.getElementById('panelCustom')
 
-//* Referencias a las vistas de imágenes
-const vistaCategorias = document.getElementById('vistaCategorias')
-const vistaImagenesCat = document.getElementById('vistaImagenesCat')
 const imagenesGrid = document.getElementById('imagenesGrid')
-const tituloCategoriaActual = document.getElementById('tituloCategoriaActual')
-const btnVolverCategorias = document.getElementById('btnVolverCategorias')
-
-const btnAgregarCustom = document.getElementById('btnAgregarCustom');
 
 //* Imágenes por categoría — aquí defines las que tienes
 const imagenesPorCategoria = {
@@ -752,148 +783,159 @@ const imagenesPorCategoria = {
         { nombre: 'Pele',   archivo: 'futbol/pele.webp' },
         { nombre: 'Johan',   archivo: 'futbol/johan.webp' },
     ],
-    Paisaje: [
-        
-    ]
 }
 
-//* Función para cambiar de tab
+//* Cambia entre Galería, GIF y stickers, Mis imágenes
 function cambiarTab(tabActivo, panelActivo) {
-    // Quita active de todos los tabs
     ;[tabImagenes, tabGif, tabCustom].forEach(t => t.classList.remove('active'))
-    // Oculta todos los paneles
     ;[panelImagenes, panelGif, panelCustom].forEach(p => p.classList.add('oculto'))
-    // Activa el tab y panel seleccionado
     tabActivo.classList.add('active')
     panelActivo.classList.remove('oculto')
 }
 
-//* Eventos de los tabs
 tabImagenes.addEventListener('click', () => cambiarTab(tabImagenes, panelImagenes))
-tabGif.addEventListener('click', () => cambiarTab(tabGif, panelGif))
-tabCustom.addEventListener('click', () => cambiarTab(tabCustom, panelCustom))
+tabGif.addEventListener('click', () => {
+    cambiarTab(tabGif, panelGif)
+    inputBuscarGif.focus()
+})
+tabCustom.addEventListener('click', () => {
+    cambiarTab(tabCustom, panelCustom)
+    cargarImagenesCustom()
+})
 
-//* Función para mostrar imágenes de una categoría
+//* Al abrir el editor muestra la pestaña de la imagen que ya está elegida
+function abrirPestanaDeImagenActual() {
+    if (esGif(personaje)) {
+        cambiarTab(tabGif, panelGif)
+    } else if (esPropia(personaje)) {
+        cambiarTab(tabCustom, panelCustom)
+        cargarImagenesCustom()
+    } else {
+        cambiarTab(tabImagenes, panelImagenes)
+    }
+    // La galería abre en la categoría de la imagen elegida
+    const actual = personaje || 'animales/gato.png'
+    const categoria = Object.keys(imagenesPorCategoria)
+        .find(cat => imagenesPorCategoria[cat].some(img => img.archivo === actual)) || 'animales'
+    mostrarCategoria(categoria)
+}
+
+//* Muestra las imágenes de una categoría
 function mostrarCategoria(categoria) {
-    const imagenes = imagenesPorCategoria[categoria] || []
-
-
-    // Limpia el grid
+    marcarElegido('.categoriaChip', 'categoria', categoria, 'activo')
     imagenesGrid.innerHTML = ''
 
-    // Si no hay imágenes muestra mensaje
-    if (imagenes.length === 0) {
-        imagenesGrid.innerHTML = `
-            <div style="grid-column: 1/-1; text-align: center; padding: 1rem; font-size: 7px; color: var(--textoSecundario); font-family: 'Press Start 2P', monospace;">
-                Próximamente
-            </div>`
-        return
-    }
-
-    // Genera las imágenes
-    imagenes.forEach(img => {
-        const div = document.createElement('div')
-        div.classList.add('imagenOpt')
-        div.dataset.personaje = img.archivo
-        div.innerHTML = `
-            <img src="../assets/images/${img.archivo}" alt="${img.nombre}">
+    ;(imagenesPorCategoria[categoria] || []).forEach(img => {
+        const boton = document.createElement('button')
+        boton.classList.add('imagenOpt')
+        boton.dataset.personaje = img.archivo
+        boton.innerHTML = `
+            <img src="../assets/images/${img.archivo}" alt="">
             <span>${img.nombre}</span>
+            <i class="marcaElegida fa-solid fa-check"></i>
         `
-        // Marca como seleccionada si es la activa
-        if (personaje === img.archivo) {
-            div.classList.add('selected')
-        }
-        // Al hacer clic selecciona el personaje
-        div.addEventListener('click', () => {
+        if ((personaje || 'animales/gato.png') === img.archivo) boton.classList.add('selected')
+
+        boton.addEventListener('click', () => {
             imagenesGrid.querySelectorAll('.imagenOpt').forEach(o => o.classList.remove('selected'))
-            div.classList.add('selected')
-            personaje = div.dataset.personaje
+            boton.classList.add('selected')
+            personaje = img.archivo
             actualizarPreview()
         })
-        imagenesGrid.appendChild(div)
+        imagenesGrid.appendChild(boton)
     })
 }
 
-//* Eventos de las categorías
-document.querySelectorAll('.categoriaOpt').forEach(cat => {
-    cat.addEventListener('click', () => {
-        const categoria = cat.dataset.categoria
-        tituloCategoriaActual.textContent = cat.querySelector('span').textContent
-        // Oculta categorías y muestra imágenes
-        vistaCategorias.classList.add('oculto')
-        vistaImagenesCat.classList.remove('oculto')
-        // Carga las imágenes de esa categoría
-        mostrarCategoria(categoria)
-    })
+document.querySelectorAll('.categoriaChip').forEach(chip => {
+    chip.addEventListener('click', () => mostrarCategoria(chip.dataset.categoria))
 })
 
-//* Volver a la lista de categorías
-btnVolverCategorias.addEventListener('click', () => {
-    vistaImagenesCat.classList.add('oculto')
-    vistaCategorias.classList.remove('oculto')
-})
-
-//? 6.1 CUSTOM — imágenes del usuario
-// Máximo de imágenes permitidas
+//? 6.1 MIS IMÁGENES — imágenes del usuario
 const MAX_CUSTOM = 21
+const zonaSubir = document.getElementById('zonaSubir')
 
-// Carga y muestra las imágenes custom guardadas
 async function cargarImagenesCustom() {
     const imagenes = await window.api.obtenerImagenesCustom()
     renderizarCustomGrid(imagenes)
 }
 
-// Renderiza el grid de custom
+//* Guarda una imagen nueva (elegida o arrastrada) y la deja elegida
+async function agregarImagenCustom(rutaOrigen) {
+    if (!rutaOrigen) return
+    const actuales = await window.api.obtenerImagenesCustom()
+    if (actuales.length >= MAX_CUSTOM) return
+    const nombre = await window.api.guardarImagenCustom(rutaOrigen)
+    if (!nombre) return
+    const imagenes = await window.api.obtenerImagenesCustom()
+    const nueva = imagenes.find(img => img.nombre === nombre)
+    if (nueva) {
+        personaje = nueva.ruta
+        actualizarPreview()
+    }
+    renderizarCustomGrid(imagenes)
+}
+
+zonaSubir.addEventListener('click', async () => {
+    agregarImagenCustom(await window.api.seleccionarImagenCustom())
+})
+
+// Arrastrar y soltar una imagen desde el explorador de archivos
+zonaSubir.addEventListener('dragover', (e) => {
+    e.preventDefault()
+    zonaSubir.classList.add('arrastrando')
+})
+zonaSubir.addEventListener('dragleave', () => zonaSubir.classList.remove('arrastrando'))
+zonaSubir.addEventListener('drop', (e) => {
+    e.preventDefault()
+    zonaSubir.classList.remove('arrastrando')
+    const archivo = e.dataTransfer.files[0]
+    if (archivo) agregarImagenCustom(window.api.rutaDeArchivo(archivo))
+})
+
 function renderizarCustomGrid(imagenes) {
     const customGrid = document.getElementById('customGrid')
     customGrid.innerHTML = ''
+    document.getElementById('contadorCustom').textContent = `${imagenes.length} de ${MAX_CUSTOM}`
 
-    // Botón +Agregar — solo si no llegó al límite
-    if (imagenes.length < MAX_CUSTOM) {
-        const btnAgregar = document.createElement('div')
-        btnAgregar.classList.add('customItem', 'customAgregar')
-        btnAgregar.innerHTML = `<i class="fa-solid fa-plus"></i><span>Agregar</span>`
-        btnAgregar.addEventListener('click', async () => {
-            // Abre el explorador de archivos
-            const rutaOrigen = await window.api.seleccionarImagenCustom()
-            if (!rutaOrigen) return
-            // Guarda la imagen
-            const nombre = await window.api.guardarImagenCustom(rutaOrigen)
-            if (!nombre) return
-            // Recarga el grid
-            cargarImagenesCustom()
-        })
-        customGrid.appendChild(btnAgregar)
+    // Al llegar al límite no deja subir más
+    const lleno = imagenes.length >= MAX_CUSTOM
+    zonaSubir.disabled = lleno
+    zonaSubir.querySelector('strong').textContent = lleno
+        ? `Llegaste al límite de ${MAX_CUSTOM} imágenes`
+        : 'Arrastra una imagen o haz clic para elegirla'
+
+    if (imagenes.length === 0) {
+        customGrid.innerHTML = `<p class="vacioCustom">Aún no subiste imágenes.</p>`
+        return
     }
 
-    // Muestra cada imagen guardada
     imagenes.forEach(img => {
         const div = document.createElement('div')
         div.classList.add('customItem')
-
-        // Marca como seleccionada si es la activa
         if (personaje === img.ruta) div.classList.add('selected')
 
         div.innerHTML = `
             <img src="${img.ruta}" alt="${img.nombre}">
-            <button class="customEliminar" title="Eliminar">×</button>
+            <i class="marcaElegida fa-solid fa-check"></i>
+            <button class="customEliminar" aria-label="Eliminar ${img.nombre}"><i class="fa-solid fa-xmark"></i></button>
         `
 
-        // Selecciona la imagen al hacer clic
         div.addEventListener('click', (e) => {
-            // Si hizo clic en la X no selecciona
-            if (e.target.classList.contains('customEliminar')) return
+            if (e.target.closest('.customEliminar')) return
             customGrid.querySelectorAll('.customItem').forEach(i => i.classList.remove('selected'))
             div.classList.add('selected')
             personaje = img.ruta
             actualizarPreview()
         })
 
-        // Elimina la imagen al hacer clic en la X
+        // Pide confirmación antes de borrar, para no perderla por accidente
         div.querySelector('.customEliminar').addEventListener('click', async () => {
+            if (!confirm(`¿Eliminar "${img.nombre}"? No se puede deshacer.`)) return
             await window.api.eliminarImagenCustom(img.nombre)
-            // Si era la seleccionada limpia el personaje
-            if (personaje === img.ruta) personaje = null
+            if (personaje === img.ruta) {
+                personaje = null
+                actualizarPreview()
+            }
             cargarImagenesCustom()
         })
 
@@ -901,14 +943,7 @@ function renderizarCustomGrid(imagenes) {
     })
 }
 
-// Carga las imágenes al cambiar al tab Custom
-tabCustom.addEventListener('click', () => {
-    cargarImagenesCustom()
-})
-
-
-//? 6.2 GIF/STICKERS - Busqueda con API de Giphy
-//* Referencias
+//? 6.2 GIF Y STICKERS — búsqueda con la API de Giphy
 const inputBuscarGif = document.getElementById('inputBuscarGif');
 const gifGrid = document.getElementById('gifGrid');
 const btnTabGif = document.getElementById('btnTabGif');
@@ -917,41 +952,33 @@ const btnTabSticker = document.getElementById('btnTabSticker');
 //* Tipo de busqueda activo - gifs o stickers
 let tipoGif = 'gifs';
 
-//* Cambia entre GIF y Sticker
-btnTabGif.addEventListener('click', ()=>{
-	tipoGif = 'gifs';
-	//Quita active del sticker y lo pone en gif
-	btnTabSticker.classList.remove('active');
-	btnTabGif.classList.add('active');
-
-	//Si hay texto en el buscador relanza la busqueda
-	if(inputBuscarGif.value.trim()) buscarGif(inputBuscarGif.value.trim());
-})
-
-btnTabSticker.addEventListener('click', ()=>{
-	tipoGif = 'stickers';
-	// Quita active del gif y lo pone en sticker
-	btnTabGif.classList.remove('active');
-	btnTabSticker.classList.add('active');
+function cambiarTipoGif(tipo) {
+	tipoGif = tipo
+	btnTabGif.classList.toggle('active', tipo === 'gifs')
+	btnTabSticker.classList.toggle('active', tipo === 'stickers')
 	// Si hay texto en el buscador relanza la búsqueda
-    if (inputBuscarGif.value.trim()) buscarGif(inputBuscarGif.value.trim());
+	if (inputBuscarGif.value.trim()) buscarGif(inputBuscarGif.value.trim())
+}
+btnTabGif.addEventListener('click', () => cambiarTipoGif('gifs'))
+btnTabSticker.addEventListener('click', () => cambiarTipoGif('stickers'))
+
+//* Ideas: rellenan el buscador y buscan al momento
+document.querySelectorAll('.ideaGif').forEach(idea => {
+	idea.addEventListener('click', () => {
+		inputBuscarGif.value = idea.textContent
+		clearTimeout(timerBusqueda)
+		buscarGif(idea.textContent)
+	})
 })
 
 //* Busca cuando el usuario deja de escribir - espera 600ms
 let timerBusqueda = null;
 inputBuscarGif.addEventListener('input', ()=>{
-	//Cancela la busqueda anterior si el usuario sigue escribiendo
 	clearTimeout(timerBusqueda);
 	const query = inputBuscarGif.value.trim();
 
 	if(!query){
-		//Si borra todo muestra el placeholder
-		gifGrid.innerHTML = `
-			<div class="gifPlaceholder">
-				<i class="fa-solid fa-magnifying-glass"></i>
-				<span>Buscar</span>
-			</div>
-		`;
+		mostrarAvisoGif('fa-magnifying-glass', 'Escribe algo o elige una idea')
 		return;
 	}
 
@@ -959,61 +986,55 @@ inputBuscarGif.addEventListener('input', ()=>{
 	timerBusqueda = setTimeout(()=> buscarGif(query), 600);
 })
 
+function mostrarAvisoGif(icono, texto) {
+	gifGrid.innerHTML = `
+		<div class="gifPlaceholder">
+			<i class="fa-solid ${icono}"></i>
+			<span>${texto}</span>
+		</div>
+	`
+}
+
 //* Funcion principal de busqueda
 async function buscarGif(query){
-	//Muestra loading mientras carga
-	gifGrid.innerHTML =`
-		<div class="gifPlaceholder">
-			<i class="fa-solid fa-spinner fa-spin"></i>
-			<span>Buscando...</span>	
-		</div>
-	`;
+	mostrarAvisoGif('fa-spinner fa-spin', 'Buscando...')
 
 	try{
 		// La búsqueda se hace desde main.js para evitar bloqueos de seguridad
 		const datos = await window.api.buscarGiphy(query, tipoGif)
 
-		//Si no hay resultados
-		if(datos.data.length === 0){
-			gifGrid.innerHTML = `
-				<div class="gifPlaceholder">
-					<i class="fa-solid fa-face-sad-tear"></i>
-					<span>Sin resultados</span>
-				</div>
-			`;
-
+		if(!datos || !datos.data || datos.data.length === 0){
+			mostrarAvisoGif('fa-face-sad-tear', 'Sin resultados')
 			return;
 		}
 
-		//Limpia el grid y muestra los resultados
 		gifGrid.innerHTML = '';
 		datos.data.forEach(gif =>{
+			const boton = document.createElement('button')
+			boton.classList.add('gifItem')
+			boton.setAttribute('aria-label', gif.title || 'GIF')
+			if (personaje === gif.images.original.url) boton.classList.add('selected')
+
 			const img = document.createElement('img');
-			img.classList.add('gifItem');
 			//Usa la version pequeña para cargar mas rapido
 			img.src = gif.images.fixed_height_small.url;
-			img.alt = gif.title;
+			img.alt = '';
+			boton.appendChild(img)
+			boton.insertAdjacentHTML('beforeend', '<i class="marcaElegida fa-solid fa-check"></i>')
 
-			//Al hacer clic seleciona este gif
-			img.addEventListener('click', ()=>{
+			boton.addEventListener('click', ()=>{
 				gifGrid.querySelectorAll('.gifItem').forEach(g => g.classList.remove('selected'));
-				img.classList.add('selected');
+				boton.classList.add('selected');
 				// Guarda la URL del gif como personaje
 				personaje = gif.images.original.url;
 				actualizarPreview()
 			});
 
-			gifGrid.appendChild(img);
+			gifGrid.appendChild(boton);
 		})
 
 	}catch(error){
-		//Si hay un error de red;
-		gifGrid.innerHTML = `
-			<div class="gifPlaceholder">
-				<i class="fa-solid fa-wifi"></i>
-				<span>Error de conexión</span>
-			</div>
-		`;
+		mostrarAvisoGif('fa-wifi', 'Error de conexión')
 	}
 }
 
@@ -1379,7 +1400,6 @@ async function inicializar() {
 	iconoModo.className = `fa-regular ${iconoClase}`
 	iconoModo2.className = `fa-regular ${iconoClase}`
 
-	document.getElementById('iconoModoConfig').className = `fa-regular ${iconoClase}`;
 
 	//Actualiza los sliders con los valores guardados
 	sliderConcentracion.value = concentracion
