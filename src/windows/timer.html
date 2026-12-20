@@ -5,6 +5,7 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<title>NapGuard</title>
 	<link rel="stylesheet" href="../css/timer.css">
+	<link rel="stylesheet" href="../css/rediseno.css">
 	<script src="https://kit.fontawesome.com/4e26a4ebf9.js" crossorigin="anonymous"></script>
 </head>
 <body>
@@ -15,158 +16,109 @@
     ============================== -->
 	<div id="vistaSettings">
 		<!--? Barra superior -->
-		<div class="topBar">
-			<span class="appName">Nap<span class="accent">Guard</span></span>
+		<header class="barraApp">
+			<span class="logoApp">NapGuard</span>
+			<span class="espacio"></span>
+			<span class="estadoApp">Listo para empezar</span>
 
 			<!-- Solo para pruebas: se muestra únicamente con npm start (ver timer.js) -->
-			<button id="btnSkip" style="display: none; background: red; color: white; border: none; border-radius: 7px; font-family: 'Press Start 2P', monospace; font-size: 7px; padding: 8px; cursor: pointer;">
-				SKIP
-			</button>
+			<button id="btnSkip" class="btnSkip" style="display: none;">SKIP</button>
 
-			<button id="btnModo" title="Cambiar modo claro/oscuro">
+			<button id="btnModo" class="btnIcono" title="Cambiar modo claro/oscuro" aria-label="Cambiar modo claro/oscuro">
 				<i id="iconoModo" class="fa-regular fa-moon"></i>
 			</button>
-		</div>
+		</header>
 
-		<div class="settingsBody">
-			<!-- ? Cuerpo del settings -->
-			
-			<!-- PREVIEW DEL BLOCKER -->
-			<div class="previewBlocker" id="previewBlocker">
-				
-				<div class="previewHeader">
-					<span><i class="fa-solid fa-eye"></i> VISTA PREVIA</span>
-				</div>
-				<div class="previewCanvas" id="previewCanvas">
-					<video id="previewEscritorio" autoplay muted playsinline></video>
-					<div class="previewTiempo" id="previewTiempo">00:00</div>
-					<img id="previewImg" class="previewImg" src="../assets/images/animales/gato.png" alt="preview">
-				</div>
-			</div>
+		<div class="settingsCuerpo">
+			<!--? Columna izquierda: tiempos -->
+			<section class="tarjeta tarjetaSesion">
+				<h1 class="tituloTarjeta">Tu sesión</h1>
 
-			<!-- Total calculado -->
-			<div class="totalBox">
-				<p class="totalLabel">SESIÓN TOTAL</p>
-				<p class="totalVal" id="totalSesion">2h 20min (140 min)</p>
-			</div>
-
-			<!-- Seccion tiempos -->
-			<p class="sectionTitle">// TIEMPOS //</p>
-
-			<div class="paramBlock">
-				<div class="paramRow">
-					<span class="paramName">CONCENTRACIÓN</span>
-					<input type="number" class="paramVal" id="valConcentracion" value="25" min="1" max="120">
-				</div>
-				<input type="range" id="sliderConcentracion" min="1" max="120" value="25" step="1">
-			</div>
-
-			<div class="paramBlock">
-				<div class="paramRow">
-					<span class="paramName">DESCANSO</span>
-					<input type="number" class="paramVal" id="valDescanso" value="5" min="1" max="60">
-				</div>
-				<input type="range" id="sliderDescanso" min="1" max="60" value="5" step="1">
-			</div>
-
-			<div class="paramBlock">
-                <div class="paramRow">
-                    <span class="paramName">CICLOS</span>
-                    <input type="number" class="paramVal" id="valCiclos" value="2" min="1" max="10">
-                </div>
-                <input type="range" id="sliderCiclos" min="1" max="10" value="2" step="1">
-            </div>
-
-			<!-- Diseño de descanso -->
-			<p class="sectionTitle">// DISEÑO DE DESCANSO //</p>
-
-			<!-- TABS — siempre visibles -->
-			<div class="tabsRow">
-				<button class="tabBtn active" id="tabImagenes">Imágenes</button>
-				<button class="tabBtn" id="tabGif">GIF/Sticker</button>
-				<button class="tabBtn" id="tabCustom">Custom</button>
-			</div>
-
-			<!-- CONTENIDO TAB: Imágenes -->
-			<div id="panelImagenes" class="tabPanel">
-
-				<!-- Vista A — lista de categorías -->
-				<div id="vistaCategorias">
-					<div class="categoriaOpt" data-categoria="animales">
-						<i class="fa-solid fa-paw"></i>
-						<span>Animales</span>
-						<i class="fa-solid fa-chevron-right"></i>
+				<!-- Concentración -->
+				<div class="campoTiempo">
+					<div class="campoCabecera">
+						<label for="valConcentracion">Concentración</label>
+						<span class="campoValor">
+							<input type="number" class="numeroGrande" id="valConcentracion" value="25" min="1" max="120">
+							<span class="unidad">min</span>
+						</span>
 					</div>
-					<div class="categoriaOpt" data-categoria="anime">
-						<i class="fa-solid fa-star"></i>
-						<span>Anime</span>
-						<i class="fa-solid fa-chevron-right"></i>
+					<div class="chips" data-campo="concentracion">
+						<button class="chip" data-valor="15">15</button>
+						<button class="chip" data-valor="25">25</button>
+						<button class="chip" data-valor="45">45</button>
+						<button class="chip" data-valor="60">60</button>
+						<button class="chip" data-valor="90">90</button>
 					</div>
-					<div class="categoriaOpt" data-categoria="futbol">
-						<i class="fa-solid fa-futbol"></i>
-						<span>Fútbol</span>
-						<i class="fa-solid fa-chevron-right"></i>
+					<input type="range" id="sliderConcentracion" min="1" max="120" value="25" step="1" aria-label="Minutos de concentración">
+					<div class="limites"><span>1 min</span><span>120 min</span></div>
+				</div>
+
+				<!-- Descanso -->
+				<div class="campoTiempo">
+					<div class="campoCabecera">
+						<label for="valDescanso">Descanso</label>
+						<span class="campoValor">
+							<input type="number" class="numeroGrande" id="valDescanso" value="5" min="1" max="60">
+							<span class="unidad">min</span>
+						</span>
 					</div>
-				</div>
-
-				<!-- Vista B — imágenes de la categoría seleccionada -->
-				<div id="vistaImagenesCat" class="oculto">
-					<div class="contenidoHeader">
-						<button id="btnVolverCategorias">
-							<i class="fa-solid fa-arrow-left"></i>
-						</button>
-						<span id="tituloCategoriaActual">Animales</span>
+					<div class="chips" data-campo="descanso">
+						<button class="chip" data-valor="5">5</button>
+						<button class="chip" data-valor="10">10</button>
+						<button class="chip" data-valor="15">15</button>
+						<button class="chip" data-valor="20">20</button>
 					</div>
-					<div class="imagenesGrid" id="imagenesGrid">
-						<!-- Se generan con JS según la categoría -->
+					<input type="range" id="sliderDescanso" min="1" max="60" value="5" step="1" aria-label="Minutos de descanso">
+					<div class="limites"><span>1 min</span><span>60 min</span></div>
+				</div>
+
+				<!-- Ciclos -->
+				<div class="campoCiclos">
+					<div class="ciclosTexto">
+						<label for="valCiclos">Ciclos</label>
+						<span>Concentración + descanso, de 1 a 10</span>
 					</div>
-				</div>
-
-			</div>
-
-			<!-- CONTENIDO TAB: GIF/Sticker -->
-			<div id="panelGif" class="tabPanel oculto">
-				
-				<!-- Buscador -->
-				<div class="gifSearchWrap">
-					<i class="fa-solid fa-magnifying-glass"></i>
-					<input type="text" id="inputBuscarGif" placeholder="Buscar...">
-				</div>
-
-				<!-- Tabs GIF / Sticker -->
-				<div class="gifTabs">
-					<button class="gifTabBtn active" id="btnTabGif">GIFs</button>
-					<button class="gifTabBtn" id="btnTabSticker">Stickers</button>
-				</div>
-
-				<!-- Grid de resultados -->
-				<div class="gifGrid" id="gifGrid">
-					<div class="gifPlaceholder">
-						<i class="fa-solid fa-magnifying-glass"></i>
-						<span>Escribe algo para buscar</span>
+					<div class="ciclosControl">
+						<button id="btnMenosCiclo" class="btnCiclo" aria-label="Quitar un ciclo">−</button>
+						<input type="number" class="numeroGrande numeroCiclos" id="valCiclos" value="2" min="1" max="10">
+						<button id="btnMasCiclo" class="btnCiclo" aria-label="Añadir un ciclo">+</button>
 					</div>
+					<!-- El deslizador sigue existiendo para la lógica, pero se maneja con − y + -->
+					<input type="range" id="sliderCiclos" class="oculto" min="1" max="10" value="2" step="1">
+				</div>
+			</section>
+
+			<!--? Columna derecha: resumen, vista previa y empezar -->
+			<aside class="columnaDerecha">
+				<div class="tarjeta tarjetaResumen">
+					<span class="etiquetaTarjeta">Así será tu sesión</span>
+					<div class="barraSesion" id="barraSesion"></div>
+					<div class="leyenda">
+						<span><i class="punto puntoFoco"></i>Concentración</span>
+						<span><i class="punto puntoDescanso"></i>Descanso</span>
+					</div>
+					<p class="textoResumen"><strong id="totalSesion">50 min</strong> en total · terminas cerca de las <strong id="horaFin">--:--</strong></p>
 				</div>
 
-			</div>
-
-			<!-- CONTENIDO TAB: Custom -->
-			<div id="panelCustom" class="tabPanel oculto">
-				<div class="customGrid" id="customGrid">
-					<!-- Imágenes del usuario generadas con JS -->
+				<div class="tarjeta tarjetaPreview" id="previewBlocker">
+					<div class="previewCabecera">
+						<span class="etiquetaTarjeta">Pantalla de descanso</span>
+						<button id="btnOpciones" class="btnEnlace">Editar</button>
+					</div>
+					<div class="previewCanvas" id="previewCanvas">
+						<video id="previewEscritorio" autoplay muted playsinline></video>
+						<div class="previewTiempo" id="previewTiempo">00:00</div>
+						<img id="previewImg" class="previewImg" src="../assets/images/animales/gato.png" alt="Vista previa de la imagen del descanso">
+					</div>
+					<span class="resumenDescanso" id="resumenDescanso"></span>
 				</div>
-			</div>
 
-			<!-- Botón empezar — siempre al fondo -->
-			<div class="btnMainStart">
-				<button id="btnOpciones">
-					<i class="fa-solid fa-gear"></i>
+				<span class="espacio"></span>
+				<button id="btnEmpezar" class="btnPrincipal">
+					<i class="fa-solid fa-play"></i> Empezar sesión
 				</button>
-
-				<button id="btnEmpezar">
-					EMPEZAR <i class="fa-solid fa-play"></i>
-				</button>
-			</div>
-
+			</aside>
 		</div>
 	</div>
 
@@ -191,12 +143,93 @@
 
 			<!-- TABS de Configuración -->
 			<div class="tabsRow">
-				<button class="tabBtn active" id="tabConfigFondo">Fondo</button>
+				<button class="tabBtn active" id="tabConfigImagen">Imagen</button>
+				<button class="tabBtn" id="tabConfigFondo">Fondo</button>
 				<button class="tabBtn" id="tabConfigTexto">Texto</button>
 			</div>
 
+			<!-- CONTENIDO TAB: Imagen (galería, GIF/sticker y propias) -->
+			<div id="panelConfigImagen" class="tabPanel">
+				<!-- TABS — siempre visibles -->
+				<div class="tabsRow">
+					<button class="tabBtn active" id="tabImagenes">Imágenes</button>
+					<button class="tabBtn" id="tabGif">GIF/Sticker</button>
+					<button class="tabBtn" id="tabCustom">Custom</button>
+				</div>
+
+				<!-- CONTENIDO TAB: Imágenes -->
+				<div id="panelImagenes" class="tabPanel">
+
+					<!-- Vista A — lista de categorías -->
+					<div id="vistaCategorias">
+						<div class="categoriaOpt" data-categoria="animales">
+							<i class="fa-solid fa-paw"></i>
+							<span>Animales</span>
+							<i class="fa-solid fa-chevron-right"></i>
+						</div>
+						<div class="categoriaOpt" data-categoria="anime">
+							<i class="fa-solid fa-star"></i>
+							<span>Anime</span>
+							<i class="fa-solid fa-chevron-right"></i>
+						</div>
+						<div class="categoriaOpt" data-categoria="futbol">
+							<i class="fa-solid fa-futbol"></i>
+							<span>Fútbol</span>
+							<i class="fa-solid fa-chevron-right"></i>
+						</div>
+					</div>
+
+					<!-- Vista B — imágenes de la categoría seleccionada -->
+					<div id="vistaImagenesCat" class="oculto">
+						<div class="contenidoHeader">
+							<button id="btnVolverCategorias">
+								<i class="fa-solid fa-arrow-left"></i>
+							</button>
+							<span id="tituloCategoriaActual">Animales</span>
+						</div>
+						<div class="imagenesGrid" id="imagenesGrid">
+							<!-- Se generan con JS según la categoría -->
+						</div>
+					</div>
+
+				</div>
+
+				<!-- CONTENIDO TAB: GIF/Sticker -->
+				<div id="panelGif" class="tabPanel oculto">
+					
+					<!-- Buscador -->
+					<div class="gifSearchWrap">
+						<i class="fa-solid fa-magnifying-glass"></i>
+						<input type="text" id="inputBuscarGif" placeholder="Buscar...">
+					</div>
+
+					<!-- Tabs GIF / Sticker -->
+					<div class="gifTabs">
+						<button class="gifTabBtn active" id="btnTabGif">GIFs</button>
+						<button class="gifTabBtn" id="btnTabSticker">Stickers</button>
+					</div>
+
+					<!-- Grid de resultados -->
+					<div class="gifGrid" id="gifGrid">
+						<div class="gifPlaceholder">
+							<i class="fa-solid fa-magnifying-glass"></i>
+							<span>Escribe algo para buscar</span>
+						</div>
+					</div>
+
+				</div>
+
+				<!-- CONTENIDO TAB: Custom -->
+				<div id="panelCustom" class="tabPanel oculto">
+					<div class="customGrid" id="customGrid">
+						<!-- Imágenes del usuario generadas con JS -->
+					</div>
+				</div>
+
+			</div>
+
 			<!-- CONTENIDO TAB: Fondo -->
-			<div id="panelConfigFondo" class="tabPanel">
+			<div id="panelConfigFondo" class="tabPanel oculto">
 				<!-- SECCIÓN 1: Fondo -->
 				<p class="sectionTitle">// FONDO //</p>
 

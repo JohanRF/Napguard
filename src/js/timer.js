@@ -89,29 +89,71 @@ sincronizarSlider(sliderConcentracion, valConcentracion, (v) => { concentracion 
 sincronizarSlider(sliderDescanso, valDescanso, (v) => { descanso = v })
 sincronizarSlider(sliderCiclos, valCiclos, (v) => { ciclosTotales = v })
 
+//* Botones rápidos (15, 25, 45...): mueven el deslizador como si lo arrastrara el usuario
+const slidersPorCampo = { concentracion: sliderConcentracion, descanso: sliderDescanso }
+document.querySelectorAll('.chips').forEach(grupo => {
+	const slider = slidersPorCampo[grupo.dataset.campo]
+	grupo.querySelectorAll('.chip').forEach(chip => {
+		chip.addEventListener('click', () => {
+			slider.value = chip.dataset.valor
+			slider.dispatchEvent(new Event('input'))
+		})
+	})
+})
+
+//* Ciclos con − y +
+function cambiarCiclos(delta) {
+	const nuevo = Math.min(10, Math.max(1, ciclosTotales + delta))
+	sliderCiclos.value = nuevo
+	sliderCiclos.dispatchEvent(new Event('input'))
+}
+document.getElementById('btnMenosCiclo').addEventListener('click', () => cambiarCiclos(-1))
+document.getElementById('btnMasCiclo').addEventListener('click', () => cambiarCiclos(1))
+
 //? 3. TOTAL DE SESIÓN — cálculo en tiempo real
-// Calcula y muestra el tiempo total de la sesión
+//* Convierte minutos a texto legible: 130 → "2 h 10 min"
+function formatearMinutos(totalMinutos) {
+	const horas = Math.floor(totalMinutos / 60)
+	const minutos = totalMinutos % 60
+	if (horas === 0) return `${minutos} min`
+	return minutos === 0 ? `${horas} h` : `${horas} h ${minutos} min`
+}
+
+//* Calcula y muestra el total, la hora de fin y la barra de la sesión
 function calcularTotal() {
 	// Fórmula: ciclos X (concentración + descanso)
-	//Suma el tiempo de trabajo y descanso, y lo multiplica por las repeticiones (ciclos)
 	const totalMinutos = ciclosTotales * (concentracion + descanso);
-	//Obtiene cuantas horas completas hay (ej: 120 min / 60 = 2 horas)
-	const horas = Math.floor(totalMinutos / 60);
-	//Obtiene el residuo de los minutos (ej: 130 min % 60 = 10 min restantes)
-	const minutos = totalMinutos % 60;
+	totalSesion.textContent = formatearMinutos(totalMinutos)
 
-	//Formatear el texto segun si hay horas o no
-	//Variable para construir el mensaje que vera el usuario
-	let texto = '';
-	//Si el tiempo llega a ser 1 hora o mas, añade las 'h' al texto
-	if(horas > 0) texto += horas + 'h '
-	//Si quedan minutos restantes, los añade al texto
-	if(minutos > 0) texto += minutos + 'min '
-	//Añade eltotal absoluto entre parentesis al final. Por mera decoracion.
-	texto += `(${totalMinutos} min)`;
-	//Inserte el texto final dentro del elemento HTML correspondiente
-	totalSesion.textContent = texto;
+	// Hora aproximada en la que terminaría si empieza ahora
+	const fin = new Date(Date.now() + totalMinutos * 60000)
+	document.getElementById('horaFin').textContent =
+		fin.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })
+
+	// Barra: un tramo de concentración y uno de descanso por ciclo, a escala
+	const barra = document.getElementById('barraSesion')
+	barra.innerHTML = ''
+	for (let i = 0; i < ciclosTotales; i++) {
+		const foco = document.createElement('div')
+		foco.className = 'tramo tramoFoco'
+		foco.style.flex = concentracion
+		const pausa = document.createElement('div')
+		pausa.className = 'tramo tramoDescanso'
+		pausa.style.flex = descanso
+		barra.append(foco, pausa)
+	}
+
+	// Marca el botón rápido que coincide con el valor actual
+	document.querySelectorAll('.chips[data-campo="concentracion"] .chip').forEach(c =>
+		c.classList.toggle('activo', parseInt(c.dataset.valor) === concentracion))
+	document.querySelectorAll('.chips[data-campo="descanso"] .chip').forEach(c =>
+		c.classList.toggle('activo', parseInt(c.dataset.valor) === descanso))
 }
+
+// La hora de fin avanza con el reloj aunque no se toque nada
+setInterval(() => {
+	if (!vistaSettings.classList.contains('oculto')) calcularTotal()
+}, 30000)
 
 //* Guarda TODA la configuración actual (tiempos, modo y diseño del descanso)
 //Usar siempre esta función para que ningún guardado borre configBlocker
@@ -216,10 +258,12 @@ const btnCancelarConfig = document.getElementById('btnCancelarConfig')
 const togglePantallaCompleta = document.getElementById('togglePantallaCompleta')
 
 // Referencias a los tabs de Configuración
+const tabConfigImagen = document.getElementById('tabConfigImagen')
 const tabConfigFondo = document.getElementById('tabConfigFondo')
 const tabConfigTexto = document.getElementById('tabConfigTexto')
 
 // Referencias a los paneles de Configuración
+const panelConfigImagen = document.getElementById('panelConfigImagen')
 const panelConfigFondo = document.getElementById('panelConfigFondo')
 const panelConfigTexto = document.getElementById('panelConfigTexto')
 
@@ -231,10 +275,10 @@ const selectFuenteTexto = document.getElementById('selectFuenteTexto')
 
 // Función para alternar tabs de configuración
 function cambiarTabConfig(tabActivo, panelActivo) {
-    [tabConfigFondo, tabConfigTexto].forEach(t => {
+    [tabConfigImagen, tabConfigFondo, tabConfigTexto].forEach(t => {
         t.classList.remove('active');
     });
-    [panelConfigFondo, panelConfigTexto].forEach(p => {
+    [panelConfigImagen, panelConfigFondo, panelConfigTexto].forEach(p => {
         p.classList.add('oculto');
     });
     tabActivo.classList.add('active');
@@ -242,6 +286,7 @@ function cambiarTabConfig(tabActivo, panelActivo) {
 }
 
 // Eventos para cambiar tabs
+tabConfigImagen.addEventListener('click', () => cambiarTabConfig(tabConfigImagen, panelConfigImagen))
 tabConfigFondo.addEventListener('click', () => cambiarTabConfig(tabConfigFondo, panelConfigFondo))
 tabConfigTexto.addEventListener('click', () => cambiarTabConfig(tabConfigTexto, panelConfigTexto))
 
@@ -265,14 +310,18 @@ let configBlocker = {
 
 //* Copia temporal para cancelar cambios sin guardar
 let configTemporal = {...configBlocker}
+let personajeTemporal = null
 
 //* Al abrir Config carga los valores actuales en los controles
 btnOpciones.addEventListener('click', ()=>{
 	vistaSettings.classList.add('oculto');
 	vistaConfig.classList.remove('oculto');
 
-	// Al abrir, siempre mostramos la pestaña de Fondo por defecto
-	cambiarTabConfig(tabConfigFondo, panelConfigFondo);
+	// La imagen elegida también se puede cancelar
+	personajeTemporal = personaje
+
+	// Al abrir, siempre mostramos la pestaña de Imagen por defecto
+	cambiarTabConfig(tabConfigImagen, panelConfigImagen);
 
 	// Aplica valores guardados a los controles visuales del FONDO
 	colorFondo.value = configBlocker.colorFondo
@@ -454,17 +503,16 @@ btnAceptarConfig.addEventListener('click', async () => {
 })
 
 //* CANCELAR y VOLVER — descartan cambios
-btnCancelarConfig.addEventListener('click', () => {
+function descartarCambiosConfig() {
     configBlocker = { ...configTemporal }
+    personaje = personajeTemporal
     vistaConfig.classList.add('oculto')
     vistaSettings.classList.remove('oculto')
-})
+    actualizarPreview()
+}
 
-btnVolverConfig.addEventListener('click', () => {
-    configBlocker = { ...configTemporal }
-    vistaConfig.classList.add('oculto')
-    vistaSettings.classList.remove('oculto')
-})
+btnCancelarConfig.addEventListener('click', descartarCambiosConfig)
+btnVolverConfig.addEventListener('click', descartarCambiosConfig)
 
 //? 5.2 PREVIEW — vista previa del blocker en tiempo real
 
@@ -548,6 +596,10 @@ function actualizarPreview() {
         aplicarPosicion(tiempoPreview, POSICIONES_TEXTO, configBlocker.textPosition, 'top-center')
     }
 
+    // Resumen en texto bajo la vista previa: "Gato · fondo 75 % · quieta"
+    const resumen = document.getElementById('resumenDescanso')
+    if (resumen) resumen.textContent = describirDescanso()
+
     // Limpia animación anterior si existía
     if (animPreview) {
         clearInterval(animPreview)
@@ -583,6 +635,23 @@ function actualizarPreview() {
                 : 'translateY(-50%)'
         }, 16)
     }
+}
+
+//* Describe en pocas palabras el diseño del descanso actual
+function describirDescanso() {
+    let nombre = 'Gato'
+    if (personaje && personaje.startsWith('http')) {
+        nombre = 'GIF de Giphy'
+    } else if (personaje && (personaje.includes(':\\') || personaje.includes('AppData'))) {
+        nombre = 'Imagen propia'
+    } else if (personaje) {
+        const todas = Object.values(imagenesPorCategoria).flat()
+        const encontrada = todas.find(img => img.archivo === personaje)
+        if (encontrada) nombre = encontrada.nombre
+    }
+    const movimientos = { ninguno: 'quieta', ltr: 'camina a la derecha', rtl: 'camina a la izquierda' }
+    const movimiento = movimientos[configBlocker.movimiento] || 'quieta'
+    return `${nombre} · fondo ${configBlocker.difuminado} % · ${movimiento}`
 }
 
 //Captura de pantalla que alimenta la vista previa (una sola a la vez)

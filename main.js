@@ -47,8 +47,9 @@ function createWindow() {
 
 	//*Nueva ventana con tamaño y configuración definida
 	mainWin = new BrowserWindow({
-		width: 480,
+		width: 960,
 		height: 680,
+		useContentSize: true,   // 960×680 es el área del contenido, sin contar el marco
 		autoHideMenuBar:true,
 		resizable: false,
 		webPreferences: {
