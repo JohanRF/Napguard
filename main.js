@@ -12,6 +12,10 @@ const rutaEnv = rutasEnv.find(ruta => fs.existsSync(ruta))
 if (rutaEnv) require('dotenv').config({ path: rutaEnv, quiet: true })
 //* Referencia a la ventana del blocker
 let blockerWin = null;
+//* Una ventana de bloqueo por monitor (la principal es blockerWin)
+let ventanasBloqueo = [];
+let alAgregarMonitor = null;
+let seguroCierre = null;
 let mainWin = null;
 
 //? Ruta donde se guarda la configuracion del usuario
@@ -231,6 +235,8 @@ function avisarDescansoTerminado() {
 
 //* Cierra el blocker cuando termine el descanso
 ipcMain.on('cerrar-blocker', () =>{
+	//Varias pantallas piden cerrar a la vez: solo la primera cuenta
+	if (!ventanasBloqueo.length) return
 	cerrarBlockerPermitido()
 	avisarDescansoTerminado()
 })
