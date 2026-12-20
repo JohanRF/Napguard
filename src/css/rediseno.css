@@ -45,7 +45,8 @@ body.dark {
 /* ==============================
     ESTRUCTURA
 ============================== */
-#vistaSettings {
+#vistaSettings,
+.vistaV2 {
     height: 100vh;
     display: flex;
     flex-direction: column;
@@ -54,12 +55,16 @@ body.dark {
     background: var(--bg);
 }
 
-#vistaSettings button {
+#vistaSettings button,
+.vistaV2 button {
     font-family: 'Nunito', sans-serif;
     cursor: pointer;
 }
 
 .espacio { flex: 1; }
+
+/* Las vistas del rediseño usan display:flex; .oculto debe ganar siempre */
+.oculto { display: none !important; }
 
 .barraApp {
     height: 64px;
@@ -411,16 +416,412 @@ body.dark {
 #vistaSettings #btnEmpezar:hover { filter: brightness(1.08); }
 
 /* ==============================
-    VISTAS AÚN NO MIGRADAS
-    Mientras llegan las fases 2 y 3, se centran en la ventana ancha
+    BOTONES COMPARTIDOS (fase 2)
 ============================== */
-#vistaConfig .settingsBody,
-#vistaTimer .timerBody,
-#vistaLogrado .logradoBody {
-    max-width: 560px;
-    margin: 0 auto;
+.btnSecundario {
+    border-radius: 12px;
+    border: 1px solid var(--borde);
+    background: var(--chip);
+    color: var(--texto);
+    font-weight: 700;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
 }
 
+.btnSecundario:hover { border-color: var(--acento); }
+
+.btnBarra {
+    height: 44px;
+    padding: 0 14px;
+    background: var(--tarjeta);
+}
+
+.btnGrande {
+    height: 52px;
+    padding: 0 22px;
+    font-size: 16px;
+}
+
+.btnAccion {
+    height: 52px;
+    padding: 0 30px;
+    border: none;
+    border-radius: 14px;
+    background: var(--acento);
+    color: #FFFFFF;
+    font-weight: 800;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+
+.btnAccion:hover { filter: brightness(1.08); }
+
+/* ==============================
+    VISTA TIMER
+============================== */
+.pildoraEstado {
+    height: 32px;
+    margin-left: 12px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--acento) 16%, transparent);
+    color: var(--enlace);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 800;
+    font-size: 14px;
+}
+
+.pildoraEstado::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--acento);
+}
+
+.timerCuerpo {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    gap: 20px;
+    padding: 20px;
+}
+
+.tarjetaReloj {
+    flex: 1;
+    min-width: 0;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 26px;
+}
+
+.btnOjo {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    height: 40px;
+    padding: 0 12px;
+    border-radius: 10px;
+}
+
+.reloj {
+    position: relative;
+    width: 360px;
+    height: 360px;
+}
+
+.reloj svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.reloj .ringBg {
+    fill: none;
+    stroke: var(--sliderTrack);
+    stroke-width: 14;
+}
+
+.reloj .ringProgress {
+    fill: none;
+    stroke: var(--acento);
+    stroke-width: 14;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.5s ease;
+}
+
+.relojCentro {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+}
+
+.tiempoGrande {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 52px;
+    color: var(--texto);
+}
+
+.relojOculto {
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    background: var(--chip);
+    border: 1px solid var(--borde);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 40px;
+    color: var(--acento);
+}
+
+.relojOculto.oculto { display: none; }
+
+.subtituloReloj {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--textoSecundario);
+}
+
+.controlesReloj {
+    display: flex;
+    gap: 12px;
+}
+
+.columnaTimer {
+    width: 320px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.tarjetaProgreso {
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-height: 330px;
+}
+
+.listaCiclos {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 15px;
+    overflow-y: auto;
+}
+
+.listaCiclos li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--textoSecundario);
+}
+
+.cicloNombre { flex: 1; }
+
+.cicloMarca {
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    box-sizing: border-box;
+    border: 2px solid var(--borde);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+}
+
+.cicloHecho .cicloMarca {
+    border: none;
+    background: var(--descansoColor);
+    color: #FFFFFF;
+}
+
+.listaCiclos li.cicloActual {
+    color: var(--texto);
+    font-weight: 800;
+}
+
+.cicloActual .cicloMarca { border: 3px solid var(--acento); }
+.cicloActual span:last-child { color: var(--enlace); }
+
+.tarjetaProximo {
+    padding: 16px 18px;
+}
+
+.textoProximo {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.45;
+}
+
+.textoProximo strong { font-weight: 800; }
+
+/* ==============================
+    MINI VENTANA (340×200)
+============================== */
+#vistaMini {
+    box-sizing: border-box;
+    padding: 12px 14px 14px;
+    gap: 10px;
+    background: var(--tarjeta);
+}
+
+.miniCabecera {
+    height: 32px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.btnMiniIcono {
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--texto);
+    font-size: 14px;
+}
+
+.btnMiniIcono:hover { background: var(--chip); }
+
+.miniEstado {
+    flex: 1;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--enlace);
+}
+
+.miniHueco { width: 32px; }
+
+.miniTiempo {
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 34px;
+    color: var(--texto);
+}
+
+.miniOculto {
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--textoSecundario);
+}
+
+.miniOculto i { color: var(--acento); font-size: 22px; }
+
+.miniTiempo.oculto,
+.miniOculto.oculto { display: none; }
+
+.miniBarra {
+    height: 6px;
+    border-radius: 3px;
+    background: var(--sliderTrack);
+    overflow: hidden;
+}
+
+.miniProgreso {
+    width: 0;
+    height: 100%;
+    border-radius: 3px;
+    background: var(--acento);
+    transition: width 0.5s ease;
+}
+
+.miniControles {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+}
+
+.btnMini {
+    width: 52px;
+    height: 40px;
+    border-radius: 12px;
+    border: 1px solid var(--borde);
+    background: var(--chip);
+    color: var(--texto);
+    font-size: 15px;
+}
+
+.btnMini:hover { border-color: var(--acento); }
+
+.btnMiniAccion {
+    border: none;
+    background: var(--acento);
+    color: #FFFFFF;
+}
+
+/* ==============================
+    VISTA SESIÓN LOGRADA
+============================== */
+.logradoCuerpo {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.tarjetaLogrado {
+    width: 520px;
+    padding: 40px 32px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    text-align: center;
+}
+
+.vistaV2 .logradoIcono {
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    background: var(--chip);
+    border: 1px solid var(--borde);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 42px;
+    color: var(--acento);
+}
+
+.vistaV2 .logradoTitulo {
+    margin: 0;
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--texto);
+}
+
+.vistaV2 .logradoResumen {
+    margin: 0;
+    font-size: 16px;
+    color: var(--textoSecundario);
+}
+
+.vistaV2 .logradoBotones {
+    display: flex;
+    gap: 12px;
+    margin-top: 8px;
+}
+
+/* ==============================
+    VISTA AÚN NO MIGRADA (editor, fase 3)
+    Se centra en la ventana ancha
+============================== */
 #vistaConfig .settingsBody {
+    max-width: 560px;
+    margin: 0 auto;
     height: calc(100vh - 44px);
 }

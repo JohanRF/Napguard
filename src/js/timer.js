@@ -6,6 +6,7 @@ let descanso = 5 // min de descanso corto
 let ciclosTotales = 2 // cantidad de ciclos totales
 let personaje = null // Hasta que el usuario elija.
 let modoOscuro = false // Inicio del modo claro.
+let tiempoOculto = false // true: el temporizador no muestra los números
 
 //Estado del timer:
 let cicloActual = 0        // ciclo en el que vamos
@@ -38,7 +39,6 @@ const vistaTimer = document.getElementById('vistaTimer')
 const vistaLogrado = document.getElementById('vistaLogrado')
 const estadoActual = document.getElementById('estadoActual')
 const ciclosRow = document.getElementById('ciclosRow')
-const sesionTag = document.getElementById('sesionTag')
 const ringProgress = document.getElementById('ringProgress')
 const btnIniciarPausar = document.getElementById('btnIniciarPausar')
 const btnSettings = document.getElementById('btnSettings')
@@ -164,6 +164,7 @@ function guardarConfigActual() {
 		ciclosTotales: ciclosTotales,
 		personaje: personaje,
 		modoOscuro: modoOscuro,
+		tiempoOculto: tiempoOculto,
 		configBlocker: configBlocker
 	})
 }
@@ -191,11 +192,6 @@ function arrancarSesion() {
 	//Muestra la vista del timer
 	vistaTimer.classList.remove('oculto');
 
-	//Genera los cuadritos de ciclos según lo configurado
-	generarCiclos()
-
-	//Muestra el total de sesion en el tag del timer
-	sesionTag.textContent = totalSesion.textContent
 	//Prepara el timer con el tiempo de concentracion configurado
 	segundosRestantes = concentracion * 60
 	segundosTotales = concentracion * 60
@@ -219,8 +215,10 @@ btnSettings.addEventListener('click', ()=>{
 	enDescanso = false
 
 	//Esconde el timer y muestra el settings
+	salirModoMini()
 	vistaTimer.classList.add('oculto');
 	vistaSettings.classList.remove('oculto');
+	calcularTotal()
 })
 
 //? 5. MODO CLARO/OSCURO
@@ -1049,7 +1047,7 @@ btnIniciarPausar.addEventListener('click', ()=>{
         }, 1000)
 
         // Cambia el botón a PAUSA
-        btnIniciarPausar.innerHTML = '<i class="fa-solid fa-pause"></i> PAUSA'
+        actualizarBotonPausa()
 
     } else {
         // Estaba corriendo — pausa y guarda los segundos restantes actuales
@@ -1059,7 +1057,7 @@ btnIniciarPausar.addEventListener('click', ()=>{
         tiempoInicio = null
 
         // Cambia el botón a INICIAR
-        btnIniciarPausar.innerHTML = '<i class="fa-solid fa-play"></i> INICIAR'
+        actualizarBotonPausa()
     }
 });
 
@@ -1072,7 +1070,6 @@ function terminarCiclo() {
     if (!enDescanso) {
         // Termina concentración
         cicloActual++
-        marcarCiclo(cicloActual)
 
         // Si era el último ciclo no hay descanso: se muestra la pantalla de logrado
         if (cicloActual >= ciclosTotales) {
@@ -1118,6 +1115,7 @@ function terminarDescanso() {
         descansoDePrueba = false
         cicloActual = 0
         estadoActual.textContent = 'Concentración'
+        salirModoMini()
         vistaTimer.classList.add('oculto')
         vistaLogrado.classList.add('oculto')
         vistaSettings.classList.remove('oculto')
@@ -1151,40 +1149,179 @@ btnSkip.addEventListener('click', () => {
     iniciarDescanso()
 })
 
-//? 8. CICLOS — cuadraditos y progreso
-//* Genera los cuadritos de ciclos según la configuración
-function generarCiclos() {
-	//Limpia los cuadritos anteriores
-	ciclosRow.innerHTML = '';
+//? 8. RELOJ, CICLOS Y PROGRESO
+const tiempoRestante = document.getElementById('tiempoRestante')
+const subtituloReloj = document.getElementById('subtituloReloj')
+const relojOculto = document.getElementById('relojOculto')
+const proximoDescanso = document.getElementById('proximoDescanso')
+const btnOcultarTiempo = document.getElementById('btnOcultarTiempo')
+const btnSaltarDescanso = document.getElementById('btnSaltarDescanso')
 
-	//Crea un cuadritos por cada ciclo configurado
-	for(let i=0; i < ciclosTotales; i++){
-		const cuadrado = document.createElement('div')
-		cuadrado.classList.add('cicloCuadrado')
-		cuadrado.id = `ciclo-${i}` // ID unico para poder marcarlo despues
-		ciclosRow.appendChild(cuadrado)
+// Mini ventana
+const vistaMini = document.getElementById('vistaMini')
+const miniEstado = document.getElementById('miniEstado')
+const miniTiempo = document.getElementById('miniTiempo')
+const miniOculto = document.getElementById('miniOculto')
+const miniProgreso = document.getElementById('miniProgreso')
+const miniPausar = document.getElementById('miniPausar')
+const miniOcultar = document.getElementById('miniOcultar')
+let enModoMini = false
+
+// Circunferencia del anillo: 2 × π × 166 (radio del círculo en timer.html)
+const CIRCUNFERENCIA_ANILLO = 2 * Math.PI * 166
+
+//* Segundos a "mm:ss"
+function formatearReloj(segundos) {
+	const s = Math.max(0, segundos)
+	return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
+}
+
+//* Hora del reloj dentro de X segundos: "10:35"
+function horaDentroDe(segundos) {
+	return new Date(Date.now() + segundos * 1000)
+		.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })
+}
+
+//* Número del ciclo que se está viviendo (1, 2, 3...)
+function cicloEnCurso() {
+	return Math.min(cicloActual + 1, ciclosTotales)
+}
+
+//* Lista de ciclos: hechos, en curso y pendientes con su hora aproximada de inicio
+function renderCiclos() {
+	ciclosRow.innerHTML = ''
+	for (let i = 0; i < ciclosTotales; i++) {
+		const li = document.createElement('li')
+		const marca = document.createElement('span')
+		const nombre = document.createElement('span')
+		const estado = document.createElement('span')
+		nombre.className = 'cicloNombre'
+		nombre.textContent = `Ciclo ${i + 1}`
+
+		if (i < cicloActual) {
+			li.className = 'cicloHecho'
+			marca.className = 'cicloMarca'
+			marca.innerHTML = '<i class="fa-solid fa-check"></i>'
+			estado.textContent = 'Hecho'
+		} else if (i === cicloActual) {
+			li.className = 'cicloActual'
+			marca.className = 'cicloMarca'
+			estado.textContent = enDescanso ? 'Descanso' : 'En curso'
+		} else {
+			li.className = 'cicloPendiente'
+			marca.className = 'cicloMarca'
+			// Lo que falta del tramo actual + descansos y ciclos intermedios
+			const intermedios = i - cicloActual - 1
+			const segundosHasta = Math.max(0, segundosRestantes)
+				+ (enDescanso ? 0 : descanso * 60)
+				+ intermedios * (concentracion + descanso) * 60
+			estado.textContent = horaDentroDe(segundosHasta)
+		}
+		li.append(marca, nombre, estado)
+		ciclosRow.appendChild(li)
 	}
 }
 
-//* Marca un cuadradito como completo:
-function marcarCiclo(numero) {
-	//Busca el cuadradito por su ID y le agrega la clase done
-	const cuadrado = document.getElementById(`ciclo-${numero -1}`);
-	if(cuadrado) cuadrado.classList.add('done')
-}
-
-//*Actualiza el reloj circular segun el progreso
+//*Actualiza el reloj, el texto, la mini ventana y el progreso
 function actualizarReloj() {
-	//Calcula que porcentaje del tiempo ha pasado
-	const progreso = 1 - (segundosRestantes / segundosTotales);
+	const progreso = segundosTotales ? 1 - (segundosRestantes / segundosTotales) : 0
 
-	//La circunferencia del circulo SVG es 295.3
-	const circuferencia = 502.6
+	// A mayor progreso, menor offset: así el círculo se llena
+	ringProgress.style.strokeDasharray = CIRCUNFERENCIA_ANILLO
+	ringProgress.style.strokeDashoffset = CIRCUNFERENCIA_ANILLO - (progreso * CIRCUNFERENCIA_ANILLO)
 
-	//A mayor progreso, menor offset - asi el circulo se llena
-	const offSet = circuferencia - (progreso * circuferencia);
-	ringProgress.style.strokeDashoffset = offSet;
+	const tiempo = formatearReloj(segundosRestantes)
+	const minutosTramo = Math.round(segundosTotales / 60)
+	const ciclo = `ciclo ${cicloEnCurso()} de ${ciclosTotales}`
+
+	tiempoRestante.textContent = tiempo
+	subtituloReloj.textContent = tiempoOculto
+		? `Tiempo oculto · ${ciclo}`
+		: `de ${minutosTramo} min · ${ciclo}`
+
+	// Mini ventana
+	miniTiempo.textContent = tiempo
+	miniEstado.textContent = `${enDescanso ? 'Descanso' : 'Concentración'} · ${ciclo}`
+	miniProgreso.style.width = `${Math.round(progreso * 100)}%`
+
+	// Próximo descanso o fin de la sesión
+	if (enDescanso) {
+		proximoDescanso.innerHTML = 'Estás en tu <strong>descanso</strong>'
+	} else if (cicloEnCurso() >= ciclosTotales) {
+		proximoDescanso.innerHTML = `Último ciclo: terminas a las <strong>${horaDentroDe(segundosRestantes)}</strong>`
+	} else {
+		proximoDescanso.innerHTML = `Próximo descanso: <strong>${descanso} min a las ${horaDentroDe(segundosRestantes)}</strong>`
+	}
+
+	renderCiclos()
 }
+
+//* Texto e icono de Pausar / Reanudar en la ventana completa y en la mini
+function actualizarBotonPausa() {
+	if (corriendo) {
+		btnIniciarPausar.innerHTML = '<i class="fa-solid fa-pause"></i> Pausar'
+		miniPausar.innerHTML = '<i class="fa-solid fa-pause"></i>'
+		miniPausar.title = 'Pausar'
+	} else {
+		btnIniciarPausar.innerHTML = '<i class="fa-solid fa-play"></i> Reanudar'
+		miniPausar.innerHTML = '<i class="fa-solid fa-play"></i>'
+		miniPausar.title = 'Reanudar'
+	}
+	miniPausar.setAttribute('aria-label', miniPausar.title)
+}
+
+//* Ocultar tiempo: el reloj sigue corriendo pero no muestra los números
+function aplicarTiempoOculto() {
+	tiempoRestante.classList.toggle('oculto', tiempoOculto)
+	relojOculto.classList.toggle('oculto', !tiempoOculto)
+	miniTiempo.classList.toggle('oculto', tiempoOculto)
+	miniOculto.classList.toggle('oculto', !tiempoOculto)
+
+	const icono = tiempoOculto ? 'fa-eye-slash' : 'fa-eye'
+	const texto = tiempoOculto ? 'Mostrar tiempo' : 'Ocultar tiempo'
+	btnOcultarTiempo.innerHTML = `<i class="fa-regular ${icono}"></i> <span>${texto}</span>`
+	miniOcultar.innerHTML = `<i class="fa-regular ${icono}"></i>`
+	miniOcultar.title = texto
+	miniOcultar.setAttribute('aria-label', texto)
+}
+
+function alternarTiempoOculto() {
+	tiempoOculto = !tiempoOculto
+	aplicarTiempoOculto()
+	actualizarReloj()
+	guardarConfigActual()
+}
+
+btnOcultarTiempo.addEventListener('click', alternarTiempoOculto)
+miniOcultar.addEventListener('click', alternarTiempoOculto)
+
+//* Saltar al descanso: termina la concentración actual antes de tiempo
+btnSaltarDescanso.addEventListener('click', () => {
+	if (enDescanso) return
+	terminarCiclo()
+})
+
+//* Mini ventana: la app se encoge y queda siempre encima
+function entrarModoMini() {
+	enModoMini = true
+	vistaTimer.classList.add('oculto')
+	vistaMini.classList.remove('oculto')
+	window.api.modoMini(true)
+}
+
+function salirModoMini() {
+	if (!enModoMini) return
+	enModoMini = false
+	vistaMini.classList.add('oculto')
+	vistaTimer.classList.remove('oculto')
+	window.api.modoMini(false)
+}
+
+document.getElementById('btnMini').addEventListener('click', entrarModoMini)
+document.getElementById('btnSalirMini').addEventListener('click', salirModoMini)
+miniPausar.addEventListener('click', () => btnIniciarPausar.click())
+document.getElementById('miniSaltar').addEventListener('click', () => btnSaltarDescanso.click())
+document.getElementById('miniTerminar').addEventListener('click', () => btnSettings.click())
 
 //*Muestra la pantalla de logrado al completar todos lo ciclos
 function mostrarLogrado() {
@@ -1199,6 +1336,7 @@ function mostrarLogrado() {
 	document.getElementById('resumenLogrado').textContent =
 		`Te concentraste ${tiempo.trim()} en ${textoCiclos}`
 
+	salirModoMini()
 	vistaTimer.classList.add('oculto')
 	vistaLogrado.classList.remove('oculto')
 
@@ -1227,6 +1365,8 @@ async function inicializar() {
 	//Configs antiguas guardaron solo 'gato' (sin carpeta ni extensión): lo corrige
 	personaje = config.personaje === 'gato' ? 'animales/gato.png' : config.personaje
 	modoOscuro = config.modoOscuro || false 
+	tiempoOculto = config.tiempoOculto || false
+	aplicarTiempoOculto()
 
 	// Carga los valores de configBlocker si existen
 	if (config.configBlocker) {

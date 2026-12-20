@@ -89,6 +89,33 @@ app.whenReady().then(()=>{
 //* Indica si la app corre en desarrollo (npm start) y no instalada
 ipcMain.handle('es-desarrollo', () => !app.isPackaged)
 
+//* Mini ventana: 340×200 siempre encima, en la esquina inferior derecha
+const TAMANO_NORMAL = { ancho: 960, alto: 680 }
+const TAMANO_MINI = { ancho: 340, alto: 200 }
+let posicionAntesDeMini = null
+
+ipcMain.on('modo-mini', (event, activar) => {
+	if (!mainWin || mainWin.isDestroyed()) return
+	const {screen} = require('electron')
+
+	if (activar) {
+		posicionAntesDeMini = mainWin.getPosition()
+		mainWin.setContentSize(TAMANO_MINI.ancho, TAMANO_MINI.alto)
+		mainWin.setAlwaysOnTop(true, 'floating')
+
+		// Esquina inferior derecha del área de trabajo (sin tapar la barra de tareas)
+		const area = screen.getDisplayMatching(mainWin.getBounds()).workArea
+		const [ancho, alto] = mainWin.getSize()
+		mainWin.setPosition(area.x + area.width - ancho - 16, area.y + area.height - alto - 16)
+	} else {
+		mainWin.setAlwaysOnTop(false)
+		mainWin.setContentSize(TAMANO_NORMAL.ancho, TAMANO_NORMAL.alto)
+		if (posicionAntesDeMini) mainWin.setPosition(...posicionAntesDeMini)
+		else mainWin.center()
+		posicionAntesDeMini = null
+	}
+})
+
 //*Escucha cuando timer.js quiere guardar la configuracion
 ipcMain.on('guardar-config', (event, config) =>{
 	if (!config || typeof config !== 'object') return

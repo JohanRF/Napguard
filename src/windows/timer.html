@@ -391,73 +391,115 @@
 
 	<!-- =============================
         VISTA 2: TIMER
-        Se muestra al presionar Empezar
+        Se muestra al presionar Empezar sesión
     ============================== -->
-	<div id="vistaTimer" class="oculto">
+	<div id="vistaTimer" class="vistaV2 oculto">
 
-		<!-- Barra superior -->
-		<div class="topBar">
-			<span class="appName">Nap<span class="accent">Guard</span></span>
-			<button id="btnModo2" title="Cambiar modo claro/oscuro">
+		<header class="barraApp">
+			<span class="logoApp">NapGuard</span>
+			<span id="estadoActual" class="pildoraEstado">Concentración</span>
+			<span class="espacio"></span>
+			<button id="btnMini" class="btnSecundario btnBarra" title="Ventana pequeña siempre visible">
+				<i class="fa-solid fa-down-left-and-up-right-to-center"></i> Mini ventana
+			</button>
+			<button id="btnModo2" class="btnIcono" title="Cambiar modo claro/oscuro" aria-label="Cambiar modo claro/oscuro">
 				<i id="iconoModo2" class="fa-regular fa-moon"></i>
 			</button>
-		</div>
+		</header>
 
-		<!-- Cuerpo del timer -->
-		<div class="timerBody">
-
-			<!-- Estado actual -->
-			<span id="estadoActual" class="estadoBadge">Concentración</span>
-
-			<!-- Reloj circular -->
-			<div class="clockWrap">
-				<svg viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg">
-                    <!-- Círculo de fondo -->
-                    <circle class="ringBg" cx="90" cy="90" r="80"/>
-                    <!-- Círculo de progreso -->
-                    <circle class="ringProgress" id="ringProgress" cx="90" cy="90" r="80"/>
-                </svg>
-				<!-- Punto central -->
-                <div class="clockDot"></div>
-			</div>
-
-			<!-- Indicador de ciclos -->
-			<div class="ciclosRow" id="ciclosRow">
-				<!-- Los cuadraditos se generan en JS según los ciclos configurados -->
-			</div>
-
-			<!-- Total de sesión -->
-			<div class="sesionTag" id="sesionTag">
-				Sesión total: 2h 30min (150min)
-			</div>
-
-			<!-- Controles -->
-			<div class="controlesRow">
-				<button id="btnIniciarPausar">
-					<i class="fa-solid fa-play"></i> INICIAR
+		<div class="timerCuerpo">
+			<!--? Reloj -->
+			<section class="tarjeta tarjetaReloj">
+				<button id="btnOcultarTiempo" class="btnSecundario btnOjo">
+					<i class="fa-regular fa-eye"></i> <span>Ocultar tiempo</span>
 				</button>
-				<button id="btnSettings">VOLVER</button>
-			</div>
+
+				<div class="reloj">
+					<svg viewBox="0 0 360 360" aria-hidden="true">
+						<circle class="ringBg" cx="180" cy="180" r="166"/>
+						<circle class="ringProgress" id="ringProgress" cx="180" cy="180" r="166" transform="rotate(-90 180 180)"/>
+					</svg>
+					<div class="relojCentro">
+						<span id="tiempoRestante" class="tiempoGrande">25:00</span>
+						<span id="relojOculto" class="relojOculto oculto">
+							<i class="fa-solid fa-hourglass-half"></i>
+						</span>
+						<span id="subtituloReloj" class="subtituloReloj">de 25 min · ciclo 1 de 2</span>
+					</div>
+				</div>
+
+				<div class="controlesReloj">
+					<button id="btnIniciarPausar" class="btnAccion">
+						<i class="fa-solid fa-pause"></i> Pausar
+					</button>
+					<button id="btnSaltarDescanso" class="btnSecundario btnGrande">Saltar al descanso</button>
+				</div>
+			</section>
+
+			<!--? Lado derecho -->
+			<aside class="columnaTimer">
+				<div class="tarjeta tarjetaProgreso">
+					<span class="etiquetaTarjeta">Progreso de la sesión</span>
+					<ol class="listaCiclos" id="ciclosRow">
+						<!-- Se genera en JS según los ciclos configurados -->
+					</ol>
+				</div>
+
+				<div class="tarjeta tarjetaProximo">
+					<p id="proximoDescanso" class="textoProximo"></p>
+				</div>
+
+				<span class="espacio"></span>
+				<button id="btnSettings" class="btnSecundario btnGrande">Terminar sesión</button>
+			</aside>
 		</div>
 	</div>
-	
+
+	<!-- =============================
+        VISTA 2.5: MINI VENTANA
+        Ventana pequeña siempre encima mientras corre la sesión
+    ============================== -->
+	<div id="vistaMini" class="vistaV2 oculto">
+		<div class="miniCabecera">
+			<button id="btnSalirMini" class="btnMiniIcono" title="Volver a la ventana completa" aria-label="Volver a la ventana completa">
+				<i class="fa-solid fa-up-right-and-down-left-from-center"></i>
+			</button>
+			<span id="miniEstado" class="miniEstado">Concentración · ciclo 1 de 2</span>
+			<span class="miniHueco"></span>
+		</div>
+		<div id="miniTiempo" class="miniTiempo">25:00</div>
+		<div id="miniOculto" class="miniOculto oculto">
+			<i class="fa-solid fa-hourglass-half"></i> Tiempo oculto
+		</div>
+		<div class="miniBarra"><div id="miniProgreso" class="miniProgreso"></div></div>
+		<span class="espacio"></span>
+		<div class="miniControles">
+			<button id="miniPausar" class="btnMini btnMiniAccion" title="Pausar" aria-label="Pausar"><i class="fa-solid fa-pause"></i></button>
+			<button id="miniSaltar" class="btnMini" title="Saltar al descanso" aria-label="Saltar al descanso"><i class="fa-solid fa-forward-step"></i></button>
+			<button id="miniTerminar" class="btnMini" title="Terminar sesión" aria-label="Terminar sesión"><i class="fa-solid fa-stop"></i></button>
+			<button id="miniOcultar" class="btnMini" title="Ocultar el tiempo" aria-label="Ocultar el tiempo"><i class="fa-regular fa-eye"></i></button>
+		</div>
+	</div>
+
 	<!-- =============================
         VISTA 3: SESIÓN LOGRADA
         Se muestra al completar todos los ciclos
     ============================== -->
-	<div id="vistaLogrado" class="oculto">
-		<div class="topBar">
-			<span class="appName">Nap<span class="accent">Guard</span></span>
-		</div>
+	<div id="vistaLogrado" class="vistaV2 oculto">
+		<header class="barraApp">
+			<span class="logoApp">NapGuard</span>
+		</header>
 
-		<div class="logradoBody">
-			<i class="fa-solid fa-trophy logradoIcono"></i>
-			<h2 class="logradoTitulo">¡Sesión completada!</h2>
-			<p id="resumenLogrado" class="logradoResumen"></p>
+		<div class="logradoCuerpo">
+			<div class="tarjeta tarjetaLogrado">
+				<span class="logradoIcono"><i class="fa-solid fa-trophy"></i></span>
+				<h2 class="logradoTitulo">¡Sesión completada!</h2>
+				<p id="resumenLogrado" class="logradoResumen"></p>
 
-			<div class="logradoBotones">
-				<button id="btnVolverEmpezar"><i class="fa-solid fa-rotate-right"></i> VOLVER A EMPEZAR</button>
-				<button id="btnIrInicio"><i class="fa-solid fa-house"></i> IR AL INICIO</button>
+				<div class="logradoBotones">
+					<button id="btnVolverEmpezar" class="btnAccion"><i class="fa-solid fa-rotate-right"></i> Volver a empezar</button>
+					<button id="btnIrInicio" class="btnSecundario btnGrande"><i class="fa-solid fa-house"></i> Ir al inicio</button>
+				</div>
 			</div>
 		</div>
 	</div>

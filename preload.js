@@ -24,6 +24,8 @@ contextBridge.exposeInMainWorld('api', {
 
 	// Avisa a main.js que se completó toda la sesión (notificación + traer ventana al frente)
 	sesionCompletada: () => ipcRenderer.send('sesion-completada'),
+	// Encoge la ventana a mini (siempre encima) o la devuelve a su tamaño normal
+	modoMini: (activar) => ipcRenderer.send('modo-mini', activar === true),
 
 	// Busca GIFs desde el proceso principal
 	buscarGiphy: (query, tipo) => ipcRenderer.invoke('buscar-giphy', { query, tipo }),
