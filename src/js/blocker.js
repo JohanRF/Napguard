@@ -58,27 +58,8 @@ window.api.recibirDatosDescanso((datos) => {
             animalImg.style.height = 'auto'
             animalImg.style.objectFit = 'contain'
 
-            // Mapea la posición elegida a coordenadas CSS
-            const posiciones = {
-                'top-left':      { top: '0',    left: '0',    right: 'auto',   bottom: 'auto'  },
-                'top-center':    { top: '0',    left: '50%',  right: 'auto',   bottom: 'auto',  transform: 'translateX(-50%)' },
-                'top-right':     { top: '0',    left: 'auto', right: '0',      bottom: 'auto'  },
-                'middle-left':   { top: '50%',  left: '0',    right: 'auto',   bottom: 'auto',  transform: 'translateY(-50%)' },
-                'middle-center': { top: '50%',  left: '50%',  right: 'auto',   bottom: 'auto',  transform: 'translate(-50%, -50%)' },
-                'middle-right':  { top: '50%',  left: 'auto', right: '0',      bottom: 'auto',  transform: 'translateY(-50%)' },
-                'bottom-left':   { top: 'auto', left: '0',    right: 'auto',   bottom: '0'     },
-                'bottom-center': { top: 'auto', left: '50%',  right: 'auto',   bottom: '0',     transform: 'translateX(-50%)' },
-                'bottom-right':  { top: 'auto', left: 'auto', right: '0',      bottom: '0'     }
-            }
-
-            const pos = posiciones[config.posicion] || posiciones['middle-center']
-
-            // Aplica las coordenadas al contenedor
-            contenedor.style.top = pos.top
-            contenedor.style.left = pos.left
-            contenedor.style.right = pos.right
-            contenedor.style.bottom = pos.bottom
-            contenedor.style.transform = pos.transform || 'none'
+            // Coloca el contenedor en la zona elegida (mapa en posiciones.js)
+            aplicarPosicion(contenedor, POSICIONES_IMAGEN, config.posicion, 'middle-center')
         }
 
         // --- APLICACIÓN DE ESTILOS DE TEXTO AL CONTADOR ---
@@ -96,25 +77,8 @@ window.api.recibirDatosDescanso((datos) => {
 
         // Posición en 9 zonas para el texto
         if (config.textPosition) {
-            const posicionesTexto = {
-                'top-left':      { top: '2%',  left: '1%',  right: 'auto', bottom: 'auto', transform: 'none' },
-                'top-center':    { top: '2%',  left: '50%', right: 'auto', bottom: 'auto', transform: 'translateX(-50%)' },
-                'top-right':     { top: '2%',  left: 'auto',right: '1%',  bottom: 'auto', transform: 'none' },
-                'middle-left':   { top: '50%', left: '1%',  right: 'auto', bottom: 'auto', transform: 'translateY(-50%)' },
-                'middle-center': { top: '50%', left: '50%', right: 'auto', bottom: 'auto', transform: 'translate(-50%, -50%)' },
-                'middle-right':  { top: '50%', left: 'auto',right: '1%',  bottom: 'auto', transform: 'translateY(-50%)' },
-                'bottom-left':   { top: 'auto',left: '1%',  right: 'auto', bottom: '2%',  transform: 'none' },
-                'bottom-center': { top: 'auto',left: '50%', right: 'auto', bottom: '2%',  transform: 'translateX(-50%)' },
-                'bottom-right':  { top: 'auto',left: 'auto',right: '1%',  bottom: '2%',  transform: 'none' }
-            }
-            const posTxt = posicionesTexto[config.textPosition] || posicionesTexto['top-center']
-            
             tiempoEl.style.position = 'fixed'
-            tiempoEl.style.top = posTxt.top
-            tiempoEl.style.left = posTxt.left
-            tiempoEl.style.right = posTxt.right
-            tiempoEl.style.bottom = posTxt.bottom
-            tiempoEl.style.transform = posTxt.transform
+            aplicarPosicion(tiempoEl, POSICIONES_TEXTO, config.textPosition, 'top-center')
         }
 
         // Cargar fuente offline dinámicamente si no es la por defecto
@@ -127,7 +91,6 @@ window.api.recibirDatosDescanso((datos) => {
             font.load().then((loadedFont) => {
                 document.fonts.add(loadedFont)
                 tiempoEl.style.fontFamily = `'${nombreFamilia}', sans-serif`
-                console.log(`Fuente offline aplicada en blocker: ${nombreFamilia}`)
             }).catch((err) => {
                 console.error(`Error al cargar fuente offline en blocker:`, err)
             })
@@ -173,48 +136,30 @@ window.api.recibirDatosDescanso((datos) => {
     if (datos.configBlocker && datos.configBlocker.movimiento !== 'ninguno') {
         const config = datos.configBlocker
         const contenedor = document.querySelector('.blockerCenter')
-        const ancho = window.screen.width
-        const anchoImg = animalImg.offsetWidth
 
         // Velocidad — convierte 1-10 a pixeles por frame
-        const velocidad = config.velocidad || 5
-        const px = velocidad * 2
+        const px = (config.velocidad || 5) * 2
 
-        // Posición inicial según dirección
-        let posX = config.movimiento === 'ltr' ? -anchoImg : ancho
         contenedor.style.position = 'fixed'
         contenedor.style.top = '50%'
+        contenedor.style.right = 'auto'
+        contenedor.style.bottom = 'auto'
         contenedor.style.transform = 'translateY(-50%)'
-        contenedor.style.left = posX + 'px'
 
-        // Dirección inicial
-        let direccion = config.movimiento === 'ltr' ? 1 : -1
+        // Lógica compartida en movimiento.js
+        const estado = crearMovimiento(config)
 
-        // Inicia la animación
         animacionMovimiento = setInterval(() => {
-            posX += px * direccion
+            pasoMovimiento(estado, {
+                anchoZona: window.innerWidth,
+                anchoImg: contenedor.offsetWidth, // se mide siempre: el GIF puede cargar tarde
+                px,
+                tipo: config.tipoMovimiento
+            })
 
-            if (config.tipoMovimiento === 'atravesar') {
-                // Reaparece por el lado opuesto
-                if (posX > ancho) posX = -anchoImg
-                if (posX < -anchoImg) posX = ancho
-
-            } else if (config.tipoMovimiento === 'idaVuelta') {
-                // Rebota en los bordes
-                if (posX + anchoImg >= ancho) {
-                    posX = ancho - anchoImg
-                    direccion = -1
-                }
-                if (posX <= 0) {
-                    posX = 0
-                    direccion = 1
-                }
-            }
-
-            contenedor.style.left = posX + 'px'
-
-            //Voltea la imagen segun la dirección actual
-            animalImg.style.transform = direccion > 0 ? 'scaleX(-1)' : 'scaleX(1)'
+            contenedor.style.left = estado.posX + 'px'
+            // Solo se voltea cuando va en sentido contrario a donde mira
+            animalImg.style.transform = estado.volteada ? 'scaleX(-1)' : 'none'
         }, 16) // 60fps aproximado
     }
 })

@@ -1,8 +1,9 @@
 //? 1. VARIABLES GLOBALES
-//Configuracion del usuario:
-let concentracion = 30 // min de concentracion
+//Configuracion del usuario (mismos valores por defecto que configPorDefecto en main.js
+//y que los sliders de timer.html; al arrancar se reemplazan por lo guardado):
+let concentracion = 25 // min de concentracion
 let descanso = 5 // min de descanso corto
-let ciclosTotales = 4 // cantidad de ciclos totales
+let ciclosTotales = 2 // cantidad de ciclos totales
 let personaje = null // Hasta que el usuario elija.
 let modoOscuro = false // Inicio del modo claro.
 
@@ -180,12 +181,6 @@ btnSettings.addEventListener('click', ()=>{
 	vistaSettings.classList.remove('oculto');
 })
 
-//* Volver desde configuración visual
-btnVolverConfig.addEventListener('click', () => {
-    vistaConfig.classList.add('oculto')
-    vistaSettings.classList.remove('oculto')
-})
-
 //? 5. MODO CLARO/OSCURO
 function toggleModo() {
 	//Cambia el valor de la variable
@@ -236,7 +231,6 @@ const selectFuenteTexto = document.getElementById('selectFuenteTexto')
 
 // Función para alternar tabs de configuración
 function cambiarTabConfig(tabActivo, panelActivo) {
-    console.log('cambiarTabConfig ejecutándose para:', tabActivo.id, panelActivo.id);
     [tabConfigFondo, tabConfigTexto].forEach(t => {
         t.classList.remove('active');
     });
@@ -314,7 +308,7 @@ btnOpciones.addEventListener('click', ()=>{
 		document.getElementById('seccionPosicion').classList.remove('desactivado')
 	}
 
-	document.querySelectorAll('.movimientoTIpo').forEach(t =>{
+	document.querySelectorAll('.movimientoTipo').forEach(t =>{
 		t.classList.toggle('selected', t.dataset.tipo === configBlocker.tipoMovimiento);
 	})
 
@@ -511,30 +505,19 @@ function actualizarPreview() {
     }
     overlay.style.background = `rgba(${r}, ${g}, ${b}, ${opacidad})`
 
-    // Aplica tamaño de imagen
-    const porcentajes = { grande: '80%', mediano: '50%', pequeno: '25%' }
-    const pct = porcentajes[configBlocker.tamanoImagen] || '50%'
-    previewImg.style.maxWidth = pct
-    previewImg.style.maxHeight = pct
+    // Aplica tamaño de imagen: misma proporción del ancho que en la pantalla real
+    // (blocker.js usa 50vw / 35vw / 20vw)
+    const proporciones = { grande: 0.5, mediano: 0.35, pequeno: 0.2 }
+    const proporcion = proporciones[configBlocker.tamanoImagen] || 0.35
+    const tamanoPx = Math.round(previewCanvas.offsetWidth * proporcion) + 'px'
+    previewImg.style.maxWidth = tamanoPx
+    previewImg.style.maxHeight = tamanoPx
 
-    // Aplica posición de imagen
-    const posMap = {
-        'top-left':      { top: '0',    left: '0',    right: 'auto', bottom: 'auto', transform: 'none' },
-        'top-center':    { top: '0',    left: '50%',  right: 'auto', bottom: 'auto', transform: 'translateX(-50%)' },
-        'top-right':     { top: '0',    left: 'auto', right: '0',    bottom: 'auto', transform: 'none' },
-        'middle-left':   { top: '50%',  left: '0',    right: 'auto', bottom: 'auto', transform: 'translateY(-50%)' },
-        'middle-center': { top: '50%',  left: '50%',  right: 'auto', bottom: 'auto', transform: 'translate(-50%, -50%)' },
-        'middle-right':  { top: '50%',  left: 'auto', right: '0',    bottom: 'auto', transform: 'translateY(-50%)' },
-        'bottom-left':   { top: 'auto', left: '0',    right: 'auto', bottom: '0',    transform: 'none' },
-        'bottom-center': { top: 'auto', left: '50%',  right: 'auto', bottom: '0',    transform: 'translateX(-50%)' },
-        'bottom-right':  { top: 'auto', left: 'auto', right: '0',    bottom: '0',    transform: 'none' }
-    }
-    const coords = posMap[configBlocker.posicion] || posMap['middle-center']
-    previewImg.style.top = coords.top
-    previewImg.style.left = coords.left
-    previewImg.style.right = coords.right
-    previewImg.style.bottom = coords.bottom
-    previewImg.style.transform = coords.transform
+    // Con movimiento, la transición CSS frena la animación y hace girar la imagen al voltearse
+    previewImg.style.transition = configBlocker.movimiento !== 'ninguno' ? 'none' : ''
+
+    // Aplica posición de imagen (mapa compartido en posiciones.js)
+    aplicarPosicion(previewImg, POSICIONES_IMAGEN, configBlocker.posicion, 'middle-center')
 
     // Aplica imagen del personaje seleccionado
     if (!personaje) {
@@ -561,24 +544,8 @@ function actualizarPreview() {
             ? `'${configBlocker.textFont}', monospace`
             : "'Press Start 2P', monospace"
 
-        // Posición del texto
-        const textPosMap = {
-            'top-left':      { top: '2%',  left: '1%',  right: 'auto', bottom: 'auto', transform: 'none' },
-            'top-center':    { top: '2%',  left: '50%', right: 'auto', bottom: 'auto', transform: 'translateX(-50%)' },
-            'top-right':     { top: '2%',  left: 'auto',right: '1%',  bottom: 'auto', transform: 'none' },
-            'middle-left':   { top: '50%', left: '1%',  right: 'auto', bottom: 'auto', transform: 'translateY(-50%)' },
-            'middle-center': { top: '50%', left: '50%', right: 'auto', bottom: 'auto', transform: 'translate(-50%, -50%)' },
-            'middle-right':  { top: '50%', left: 'auto',right: '1%',  bottom: 'auto', transform: 'translateY(-50%)' },
-            'bottom-left':   { top: 'auto',left: '1%',  right: 'auto', bottom: '2%',  transform: 'none' },
-            'bottom-center': { top: 'auto',left: '50%', right: 'auto', bottom: '2%',  transform: 'translateX(-50%)' },
-            'bottom-right':  { top: 'auto',left: 'auto',right: '1%',  bottom: '2%',  transform: 'none' }
-        }
-        const tCoords = textPosMap[configBlocker.textPosition] || textPosMap['top-center']
-        tiempoPreview.style.top       = tCoords.top
-        tiempoPreview.style.left      = tCoords.left
-        tiempoPreview.style.right     = tCoords.right
-        tiempoPreview.style.bottom    = tCoords.bottom
-        tiempoPreview.style.transform = tCoords.transform
+        // Posición del texto (mapa compartido en posiciones.js)
+        aplicarPosicion(tiempoPreview, POSICIONES_TEXTO, configBlocker.textPosition, 'top-center')
     }
 
     // Limpia animación anterior si existía
@@ -589,34 +556,31 @@ function actualizarPreview() {
 
     // Animación de movimiento en el preview
     if (configBlocker.movimiento !== 'ninguno') {
-        const canvasAncho = previewCanvas.offsetWidth
-        const imgAncho = previewImg.offsetWidth || 80
-        const velocidad = (configBlocker.velocidad || 5) * 0.5
-        let posX = configBlocker.movimiento === 'ltr' ? -imgAncho : canvasAncho
-        let direccion = configBlocker.movimiento === 'ltr' ? 1 : -1
-
         // Posición estática desactivada — la animación controla left
         previewImg.style.top = '50%'
-        previewImg.style.left = posX + 'px'
         previewImg.style.right = 'auto'
         previewImg.style.bottom = 'auto'
         previewImg.style.transform = 'translateY(-50%)'
 
+        // Misma lógica que la pantalla real (movimiento.js)
+        const estado = crearMovimiento(configBlocker)
+
         animPreview = setInterval(() => {
-            posX += velocidad * direccion
+            const canvasAncho = previewCanvas.offsetWidth
+            // Velocidad a escala: la vista previa es una pantalla en miniatura
+            const px = (configBlocker.velocidad || 5) * 2 * (canvasAncho / window.screen.width)
 
-            if (configBlocker.tipoMovimiento === 'atravesar') {
-                if (posX > canvasAncho) posX = -imgAncho
-                if (posX < -imgAncho) posX = canvasAncho
-            } else {
-                if (posX + imgAncho >= canvasAncho) { posX = canvasAncho - imgAncho; direccion = -1 }
-                if (posX <= 0) { posX = 0; direccion = 1 }
-            }
+            pasoMovimiento(estado, {
+                anchoZona: canvasAncho,
+                anchoImg: previewImg.offsetWidth, // se mide siempre: el GIF puede cargar tarde
+                px,
+                tipo: configBlocker.tipoMovimiento
+            })
 
-            previewImg.style.left = posX + 'px'
-            previewImg.style.transform = direccion > 0
+            previewImg.style.left = estado.posX + 'px'
+            previewImg.style.transform = estado.volteada
                 ? 'translateY(-50%) scaleX(-1)'
-                : 'translateY(-50%) scaleX(1)'
+                : 'translateY(-50%)'
         }, 16)
     }
 }
@@ -746,8 +710,6 @@ tabCustom.addEventListener('click', () => cambiarTab(tabCustom, panelCustom))
 function mostrarCategoria(categoria) {
     const imagenes = imagenesPorCategoria[categoria] || []
 
-    console.log('Categoría recibida:', categoria)
-    console.log('Imágenes encontradas:', imagenes)
 
     // Limpia el grid
     imagenesGrid.innerHTML = ''
@@ -1010,8 +972,6 @@ btnIniciarPausar.addEventListener('click', ()=>{
             // Resta del total para obtener los segundos restantes
             segundosRestantes = segundosTotales - transcurrido
 
-			console.log('Segundos restantes:', segundosRestantes)
-			
             // Actualiza el reloj visual
             actualizarReloj()
 
