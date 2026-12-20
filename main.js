@@ -100,24 +100,17 @@ ipcMain.on('guardar-config', (event, config) =>{
 	fs.writeFileSync(rutaConfig, JSON.stringify({ ...guardado, ...config }, null, 2))
 })
 
-//* Abre la ventana del blocker encima de todo
-ipcMain.on('abrir-blocker', (event, datos)=>{
-	//Si ya hay un blocker abierto no abre otro (evita ventanas duplicadas)
-	if (blockerWin && !blockerWin.isDestroyed()) return
+//* Crea una ventana de bloqueo que cubre un monitor completo
+function crearVentanaBloqueo(display, datos) {
+	const {x, y, width, height} = display.bounds
 
-	//Obtiene el tamaño competo del monitor
-	const {screen} = require('electron');
-	const display = screen.getPrimaryDisplay();
-	const {width, height} = display.bounds;
-
-	blockerWin = new BrowserWindow({
-		width: width,
-		height: height,
+	const ventana = new BrowserWindow({
+		x, y, width, height,
 		frame: false,           // Sin bordes ni barra de título
-        alwaysOnTop: true,      // Siempre encima de todo
-        transparent: true,      // Fondo transparente
-        skipTaskbar: true,      // No aparece en la barra de tareas
-        fullscreen: true, 		// Pantalla completa
+		alwaysOnTop: true,      // Siempre encima de todo
+		transparent: true,      // Fondo transparente
+		skipTaskbar: true,      // No aparece en la barra de tareas
+		fullscreen: true,       // Pantalla completa
 		kiosk: true,            // Modo quiosco: ocupa toda la pantalla y tapa la barra de tareas
 		resizable: false,       // No se puede cambiar de tamaño arrastrando los bordes
 		movable: false,         // No se puede arrastrar
@@ -128,74 +121,107 @@ ipcMain.on('abrir-blocker', (event, datos)=>{
 			preload: path.join(__dirname, 'preload.js')
 		}
 	})
-
-	const ventanaBlocker = blockerWin
-	ventanaBlocker.permitirCierre = false
+	ventana.permitirCierre = false
 
 	//Solo se cierra cuando termina el descanso o con ESC (cerrar-blocker), no con Alt+F4
-	ventanaBlocker.on('close', (evento) => {
-		if (!ventanaBlocker.permitirCierre) evento.preventDefault()
+	ventana.on('close', (evento) => {
+		if (!ventana.permitirCierre) evento.preventDefault()
 	})
 
-	//Si pierde el foco (tecla Windows, Alt+Tab...) vuelve a ponerse delante de todo
-	ventanaBlocker.on('blur', () => {
+	//Si el foco lo toma algo que no es NapGuard (tecla Windows, Alt+Tab...) vuelve a ponerse delante.
+	//Si pasa a otra ventana de bloqueo (otro monitor) no hace nada, para no pelearse entre ellas.
+	ventana.on('blur', () => {
 		setTimeout(() => {
-			if (ventanaBlocker.isDestroyed() || ventanaBlocker.permitirCierre) return
-			ventanaBlocker.setAlwaysOnTop(true, 'screen-saver')
-			ventanaBlocker.moveTop()
-			ventanaBlocker.focus()
+			if (ventana.isDestroyed() || ventana.permitirCierre) return
+			const enfocada = BrowserWindow.getFocusedWindow()
+			if (enfocada && ventanasBloqueo.includes(enfocada)) return
+			ventana.setAlwaysOnTop(true, 'screen-saver')
+			ventana.moveTop()
+			ventana.focus()
 		}, 100)
 	})
 
 	//Si algo la saca de pantalla completa, vuelve a ponerla
-	ventanaBlocker.on('leave-full-screen', () => {
-		if (!ventanaBlocker.isDestroyed() && !ventanaBlocker.permitirCierre) ventanaBlocker.setFullScreen(true)
+	ventana.on('leave-full-screen', () => {
+		if (!ventana.isDestroyed() && !ventana.permitirCierre) ventana.setFullScreen(true)
 	})
 
-	//Red de seguridad: si la pantalla de bloqueo se cuelga o falla, nunca deja
-	//al usuario atrapado; se cierra sola al pasar el tiempo del descanso
+	//Si una pantalla de bloqueo falla, se cierran todas y el temporizador sigue
+	ventana.webContents.on('render-process-gone', () => {
+		if (ventanasBloqueo.includes(ventana)) {
+			cerrarBlockerPermitido()
+			avisarDescansoTerminado()
+		}
+	})
+
+	ventana.on('closed', () => {
+		ventanasBloqueo = ventanasBloqueo.filter(v => v !== ventana)
+	})
+
+	ventana.setAlwaysOnTop(true, 'screen-saver')
+	ventana.loadFile('src/windows/blocker.html')
+
+	//Cuando carga envia los datos del descanso al blocker
+	ventana.webContents.once('did-finish-load', () => {
+		if (!ventana.isDestroyed()) ventana.webContents.send('datos-descanso', datos)
+	})
+
+	ventanasBloqueo.push(ventana)
+	return ventana
+}
+
+//* Abre el bloqueo encima de todo, en todos los monitores
+ipcMain.on('abrir-blocker', (event, datos)=>{
+	//Si ya hay un bloqueo abierto no abre otro (evita ventanas duplicadas)
+	if (ventanasBloqueo.some(v => !v.isDestroyed())) return
+
+	const {screen} = require('electron')
+
+	//La principal va primero: es la que recibe el foco
+	const principal = screen.getPrimaryDisplay()
+	const otras = screen.getAllDisplays().filter(d => d.id !== principal.id)
+	blockerWin = crearVentanaBloqueo(principal, datos)
+	otras.forEach(d => crearVentanaBloqueo(d, datos))
+
+	//Si se conecta un monitor en pleno descanso, también se tapa
+	alAgregarMonitor = (e, display) => {
+		if (ventanasBloqueo.length) crearVentanaBloqueo(display, datos)
+	}
+	screen.on('display-added', alAgregarMonitor)
+
+	//Red de seguridad: si el bloqueo se cuelga, nunca deja al usuario atrapado;
+	//se cierra solo al pasar el tiempo del descanso
 	const segundosDescanso = Number(datos && datos.segundos) || 0
-	const seguroCierre = setTimeout(() => {
-		if (blockerWin === ventanaBlocker) {
+	clearTimeout(seguroCierre)
+	seguroCierre = setTimeout(() => {
+		if (ventanasBloqueo.length) {
 			cerrarBlockerPermitido()
 			avisarDescansoTerminado()
 		}
 	}, (segundosDescanso + 10) * 1000)
-
-	ventanaBlocker.webContents.on('render-process-gone', () => {
-		if (blockerWin === ventanaBlocker) {
-			cerrarBlockerPermitido()
-			avisarDescansoTerminado()
-		}
-	})
-
-	//Cuando la ventana se cierra, libera la referencia
-	ventanaBlocker.on('closed', () => {
-		clearTimeout(seguroCierre)
-		if (blockerWin === ventanaBlocker) blockerWin = null
-	})
-
-	ventanaBlocker.setAlwaysOnTop(true, 'screen-saver')
-	ventanaBlocker.loadFile('src/windows/blocker.html')
-
-	//Cuando carga envia los datos del descanso al blocker
-	ventanaBlocker.webContents.once('did-finish-load', ()=>{
-		ventanaBlocker.webContents.send('datos-descanso', datos);
-	})
 })
 
-//* Cierra el blocker de forma permitida (el único camino además de cerrar la app)
+//* Cierra todas las ventanas de bloqueo de forma permitida (el único camino además de cerrar la app)
 function cerrarBlockerPermitido() {
-	if (blockerWin && !blockerWin.isDestroyed()) {
-		blockerWin.permitirCierre = true
-		blockerWin.close()
+	clearTimeout(seguroCierre)
+	if (alAgregarMonitor) {
+		require('electron').screen.removeListener('display-added', alAgregarMonitor)
+		alAgregarMonitor = null
 	}
+	const ventanas = ventanasBloqueo
+	ventanasBloqueo = []
+	ventanas.forEach(v => {
+		if (!v.isDestroyed()) {
+			v.permitirCierre = true
+			v.close()
+		}
+	})
 	blockerWin = null
 }
 
-//* Si se cierra toda la app, el blocker también debe poder cerrarse
+//* Si se cierra toda la app, el bloqueo también debe poder cerrarse
 app.on('before-quit', () => {
-	if (blockerWin && !blockerWin.isDestroyed()) blockerWin.permitirCierre = true
+	ventanasBloqueo.forEach(v => { if (!v.isDestroyed()) v.permitirCierre = true })
 })
 
 //* Avisa al timer que el descanso terminó para que siga con la concentración
