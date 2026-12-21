@@ -70,9 +70,11 @@ window.api.recibirDatosDescanso((datos) => {
             tiempoEl.style.color = config.textColor
         }
 
-        // Tamaño
+        // Tamaño (Press Start 2P se reduce para que mida como las demás fuentes)
+        const usaFuentePropia = config.textFont && config.textFont !== 'Press Start 2P' && config.textFontPath
+        const fuenteUsada = usaFuentePropia ? config.textFont : 'Press Start 2P'
         if (config.textSize) {
-            tiempoEl.style.fontSize = `${config.textSize}px`
+            tiempoEl.style.fontSize = `${tamanoTextoReal(config.textSize, fuenteUsada)}px`
         }
 
         // Posición en 9 zonas para el texto
@@ -82,7 +84,7 @@ window.api.recibirDatosDescanso((datos) => {
         }
 
         // Cargar fuente offline dinámicamente si no es la por defecto
-        if (config.textFont && config.textFont !== 'Press Start 2P' && config.textFontPath) { 
+        if (usaFuentePropia) {
             const fontUrl = config.textFontPath.replace(/\\/g, '/')
             const nombreFamilia = config.textFont.replace(/\s+/g, '')
             

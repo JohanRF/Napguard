@@ -678,11 +678,11 @@ function actualizarPreview() {
         tiempoPreview.style.color = configBlocker.textColor || '#ffffff'
         // Escala el tamaño real al alto de la vista previa
         const ratio = (previewCanvas.offsetHeight || 180) / window.screen.height
-        const tamanoEscalado = Math.max(8, Math.round((configBlocker.textSize || 120) * ratio))
+        const fuente = configBlocker.textFont || 'Press Start 2P'
+        const tamanoReal = tamanoTextoReal(configBlocker.textSize || 120, fuente)
+        const tamanoEscalado = Math.max(5, Math.round(tamanoReal * ratio))
         tiempoPreview.style.fontSize = `${tamanoEscalado}px`
-        tiempoPreview.style.fontFamily = configBlocker.textFont
-            ? `'${configBlocker.textFont}', monospace`
-            : "'Press Start 2P', monospace"
+        tiempoPreview.style.fontFamily = `'${fuente}', monospace`
 
         // Posición del texto (mapa compartido en posiciones.js)
         aplicarPosicion(tiempoPreview, POSICIONES_TEXTO, configBlocker.textPosition, 'top-center')
