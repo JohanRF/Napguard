@@ -33,8 +33,9 @@ contextBridge.exposeInMainWorld('api', {
 	// Abre el explorador de archivos para elegir imagen
 	seleccionarImagenCustom: () => ipcRenderer.invoke('seleccionar-imagen-custom'),
 
-	// Ruta en disco de un archivo arrastrado a la ventana (para "Mis imágenes")
-	rutaDeArchivo: (archivo) => webUtils.getPathForFile(archivo),
+	// Guarda una imagen arrastrada desde el explorador (para "Mis imágenes").
+	// La ruta se saca aquí del archivo soltado, así la página no puede pedir copiar otra ruta
+	guardarImagenArrastrada: (archivo) => ipcRenderer.invoke('guardar-imagen-arrastrada', webUtils.getPathForFile(archivo)),
 
 	// Guarda una imagen custom copiándola a la carpeta de datos
 	guardarImagenCustom: (rutaOrigen) => ipcRenderer.invoke('guardar-imagen-custom', rutaOrigen),

@@ -298,7 +298,10 @@ let configBlocker = {
     textSize: 120,
     textPosition: 'middle-center',
     textFont: 'Press Start 2P',
-    textFontPath: null
+    textFontPath: null,
+    // Colores que el usuario añadió con "+" (máximo MAX_COLORES_PROPIOS cada uno)
+    coloresFondo: [],
+    coloresTexto: []
 }
 
 //* Copia temporal para cancelar cambios sin guardar
@@ -327,7 +330,8 @@ function marcarMuestra(grupo, color) {
 function cargarControles() {
     const c = configBlocker
     colorFondo.value = c.colorFondo
-    marcarMuestra('colorFondo', c.colorFondo)
+    agregarColorPropio('colorFondo', c.colorFondo)
+    renderizarColoresPropios('colorFondo')
     sliderDifuminado.value = c.difuminado
     valDifuminado.textContent = `${c.difuminado} %`
     marcarElegido('#segTamanoImagen .segmento', 'valor', c.tamanoImagen || 'mediano', 'active')
@@ -342,7 +346,8 @@ function cargarControles() {
     seccionPosicion.classList.toggle('desactivado', seMueve)
 
     colorTexto.value = c.textColor || '#5a3e28'
-    marcarMuestra('colorTexto', colorTexto.value)
+    agregarColorPropio('colorTexto', colorTexto.value)
+    renderizarColoresPropios('colorTexto')
     sliderSizeTexto.value = c.textSize || 120
     valSizeTexto.value = c.textSize || 120
     marcarElegido('#posicionTextoGrid .posicionZona', 'pos', c.textPosition || 'middle-center')
@@ -397,19 +402,94 @@ grupoElegible('.movimientoOpt', 'active')
 grupoElegible('.movimientoTipo', 'active')
 grupoElegible('.fuenteOpt', 'selected')
 
-//* Muestras de color: ponen el color en su input y lo aplican
-document.querySelectorAll('.muestras').forEach(grupo => {
-    const input = document.getElementById(grupo.dataset.destino)
-    grupo.querySelectorAll('.muestra[data-color]').forEach(m => {
-        m.addEventListener('click', () => {
-            input.value = m.dataset.color
-            marcarMuestra(grupo.dataset.destino, input.value)
-            aplicarControles()
-        })
+//* Colores propios: los que el usuario elige con "+" se guardan como muestras nuevas
+const MAX_COLORES_PROPIOS = 5
+const LISTA_COLORES = { colorFondo: 'coloresFondo', colorTexto: 'coloresTexto' }
+
+function coloresPropios(grupo) {
+    const lista = configBlocker[LISTA_COLORES[grupo]]
+    return Array.isArray(lista) ? lista.filter(c => /^#[0-9a-f]{6}$/.test(c)) : []
+}
+
+//* Añade un color a la lista propia si no es una muestra fija, no está ya y hay sitio
+function agregarColorPropio(grupo, valor) {
+    const color = (valor || '').toLowerCase()
+    if (!/^#[0-9a-f]{6}$/.test(color)) return
+    const fija = document.querySelector(`.muestras[data-destino="${grupo}"] > .muestra[data-color="${color}"]`)
+    const lista = coloresPropios(grupo)
+    if (fija || lista.includes(color) || lista.length >= MAX_COLORES_PROPIOS) return
+    configBlocker[LISTA_COLORES[grupo]] = [...lista, color]
+}
+
+//* Dibuja las muestras propias de un grupo (antes del "+") y marca la elegida
+function renderizarColoresPropios(grupo) {
+    const contenedor = document.querySelector(`.muestras[data-destino="${grupo}"]`)
+    const otro = contenedor.querySelector('.muestraOtro')
+    contenedor.querySelectorAll('.cajaColorPropio').forEach(c => c.remove())
+
+    coloresPropios(grupo).forEach(color => {
+        const caja = document.createElement('div')
+        caja.className = 'cajaColorPropio'
+        caja.innerHTML = `
+            <button class="muestra" data-color="${color}" style="background:${color}" aria-label="${color.toUpperCase()}"></button>
+            <button class="borrarColor" data-borrar="${color}" aria-label="Borrar color" title="Borrar color"><i class="fa-solid fa-xmark"></i></button>`
+        contenedor.insertBefore(caja, otro)
     })
+
+    const lleno = coloresPropios(grupo).length >= MAX_COLORES_PROPIOS
+    otro.classList.toggle('lleno', lleno)
+    otro.title = lleno
+        ? `Tienes ${MAX_COLORES_PROPIOS} colores propios: borra uno para añadir otro`
+        : 'Elegir otro color'
+    marcarMuestra(grupo, document.getElementById(grupo).value)
+}
+
+//* Muestras de color: ponen el color en su input y lo aplican
+document.querySelectorAll('.muestras').forEach(contenedor => {
+    const grupo = contenedor.dataset.destino
+    const input = document.getElementById(grupo)
+
+    contenedor.addEventListener('click', (e) => {
+        // Borrar un color propio
+        const borrar = e.target.closest('.borrarColor')
+        if (borrar) {
+            const color = borrar.dataset.borrar
+            configBlocker[LISTA_COLORES[grupo]] = coloresPropios(grupo).filter(c => c !== color)
+            // Si era el color en uso, vuelve a la primera muestra fija
+            if (input.value.toLowerCase() === color) {
+                input.value = contenedor.querySelector('.muestra[data-color]').dataset.color
+            }
+            renderizarColoresPropios(grupo)
+            aplicarControles()
+            return
+        }
+        // Elegir una muestra
+        const muestra = e.target.closest('.muestra[data-color]')
+        if (muestra) {
+            input.value = muestra.dataset.color
+            marcarMuestra(grupo, input.value)
+            aplicarControles()
+        }
+    })
+
+    // Mientras mueve el selector de color se ve en vivo
     input.addEventListener('input', () => {
-        marcarMuestra(grupo.dataset.destino, input.value)
+        marcarMuestra(grupo, input.value)
         aplicarControles()
+    })
+
+    // Al cerrar el selector, el color nuevo queda como muestra propia
+    input.addEventListener('change', () => {
+        agregarColorPropio(grupo, input.value)
+        renderizarColoresPropios(grupo)
+        aplicarControles()
+    })
+})
+
+// Al llegar al límite el "+" no abre el selector
+document.querySelectorAll('.muestraOtro').forEach(otro => {
+    otro.addEventListener('click', (e) => {
+        if (otro.classList.contains('lleno')) e.preventDefault()
     })
 })
 
@@ -859,13 +939,17 @@ async function cargarImagenesCustom() {
     renderizarCustomGrid(imagenes)
 }
 
-//* Guarda una imagen nueva (elegida o arrastrada) y la deja elegida
-async function agregarImagenCustom(rutaOrigen) {
-    if (!rutaOrigen) return
+//* Guarda una imagen nueva y la deja elegida.
+//  guardar: función que copia la imagen y devuelve su nombre (o null si no se pudo)
+async function agregarImagenCustom(guardar) {
     const actuales = await window.api.obtenerImagenesCustom()
     if (actuales.length >= MAX_CUSTOM) return
-    const nombre = await window.api.guardarImagenCustom(rutaOrigen)
-    if (!nombre) return
+    const nombre = await guardar()
+    if (!nombre) {
+        avisoCustom('No se pudo agregar. Usa una imagen PNG, JPG, GIF o WEBP de hasta 15 MB.')
+        return
+    }
+    avisoCustom('')
     const imagenes = await window.api.obtenerImagenesCustom()
     const nueva = imagenes.find(img => img.nombre === nombre)
     if (nueva) {
@@ -875,9 +959,27 @@ async function agregarImagenCustom(rutaOrigen) {
     renderizarCustomGrid(imagenes)
 }
 
+//* Mensaje bajo la zona de subir (vacío lo esconde)
+function avisoCustom(texto) {
+    let aviso = document.getElementById('avisoCustom')
+    if (!aviso) {
+        aviso = document.createElement('p')
+        aviso.id = 'avisoCustom'
+        aviso.className = 'avisoCustom'
+        zonaSubir.after(aviso)
+    }
+    aviso.textContent = texto
+    aviso.classList.toggle('oculto', !texto)
+}
+
 zonaSubir.addEventListener('click', async () => {
-    agregarImagenCustom(await window.api.seleccionarImagenCustom())
+    const ruta = await window.api.seleccionarImagenCustom()
+    if (ruta) agregarImagenCustom(() => window.api.guardarImagenCustom(ruta))
 })
+
+// Si se suelta un archivo fuera de la zona, la ventana no debe abrirlo
+document.addEventListener('dragover', (e) => e.preventDefault())
+document.addEventListener('drop', (e) => e.preventDefault())
 
 // Arrastrar y soltar una imagen desde el explorador de archivos
 zonaSubir.addEventListener('dragover', (e) => {
@@ -889,7 +991,7 @@ zonaSubir.addEventListener('drop', (e) => {
     e.preventDefault()
     zonaSubir.classList.remove('arrastrando')
     const archivo = e.dataTransfer.files[0]
-    if (archivo) agregarImagenCustom(window.api.rutaDeArchivo(archivo))
+    if (archivo && !zonaSubir.disabled) agregarImagenCustom(() => window.api.guardarImagenArrastrada(archivo))
 })
 
 function renderizarCustomGrid(imagenes) {

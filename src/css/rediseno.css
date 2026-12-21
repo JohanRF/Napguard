@@ -1146,6 +1146,9 @@ body.dark {
 .zonaSubir:hover,
 .zonaSubir.arrastrando { border-color: var(--acento); }
 .zonaSubir:disabled { opacity: .6; cursor: not-allowed; }
+/* Así pasar por encima del icono o el texto no cuenta como "salir" de la zona */
+.zonaSubir > * { pointer-events: none; }
+.avisoCustom { margin: 6px 0 0; font-size: 13px; color: #c0392b; }
 
 .cabeceraCustom {
     display: flex;
@@ -1268,8 +1271,41 @@ body.dark {
 /* Muestras de color */
 .muestras {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
     align-items: center;
+}
+/* Color propio: muestra con una "x" para borrarlo */
+.cajaColorPropio {
+    position: relative;
+    display: flex;
+}
+.borrarColor {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid var(--borde);
+    background: var(--tarjeta);
+    font-size: 9px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+.cajaColorPropio:hover .borrarColor,
+.borrarColor:focus-visible {
+    display: flex;
+}
+.muestraOtro.lleno {
+    opacity: .4;
+    cursor: not-allowed;
+}
+.muestraOtro.lleno input {
+    pointer-events: none;
 }
 .muestra {
     position: relative;

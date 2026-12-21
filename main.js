@@ -334,6 +334,7 @@ if (!fs.existsSync(rutaCustom)) {
 
 const EXTENSIONES_IMAGEN = ['.png', '.jpg', '.jpeg', '.gif', '.webp']
 const MAX_BYTES_IMAGEN = 15 * 1024 * 1024 // 15 MB por imagen
+const MAX_IMAGENES_CUSTOM = 21 // mismo límite que muestra "Mis imágenes"
 
 // Última ruta que el usuario eligió en el explorador: es la única que se acepta copiar
 let rutaImagenElegida = null
@@ -360,10 +361,21 @@ ipcMain.handle('seleccionar-imagen-custom', async () => {
 
 // Copia la imagen elegida a la carpeta de datos
 ipcMain.handle('guardar-imagen-custom', async (event, rutaOrigen) => {
+    // Solo se copia lo que el usuario acaba de elegir en el explorador
+    if (typeof rutaOrigen !== 'string' || rutaOrigen !== rutaImagenElegida) return null
+    rutaImagenElegida = null
+    return copiarImagenCustom(rutaOrigen)
+})
+
+// Copia una imagen arrastrada a "Mis imágenes" (la ruta la saca preload del archivo soltado)
+ipcMain.handle('guardar-imagen-arrastrada', async (event, rutaOrigen) => {
+    if (typeof rutaOrigen !== 'string' || !rutaOrigen) return null
+    return copiarImagenCustom(rutaOrigen)
+})
+
+function copiarImagenCustom(rutaOrigen) {
     try {
-        // Solo se copia lo que el usuario acaba de elegir en el explorador
-        if (typeof rutaOrigen !== 'string' || rutaOrigen !== rutaImagenElegida) return null
-        rutaImagenElegida = null
+        if (fs.readdirSync(rutaCustom).length >= MAX_IMAGENES_CUSTOM) return null
 
         const extension = path.extname(rutaOrigen).toLowerCase()
         if (!EXTENSIONES_IMAGEN.includes(extension)) return null
@@ -377,7 +389,7 @@ ipcMain.handle('guardar-imagen-custom', async (event, rutaOrigen) => {
     } catch {
         return null
     }
-})
+}
 
 // Devuelve la lista de imágenes guardadas
 ipcMain.handle('obtener-imagenes-custom', () => {
