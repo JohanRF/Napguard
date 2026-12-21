@@ -37,3 +37,12 @@ function aplicarPosicion(elemento, mapa, zona, zonaPorDefecto) {
 	elemento.style.bottom = coords.bottom
 	elemento.style.transform = coords.transform
 }
+
+//* Press Start 2P es una fuente de píxeles muy ancha: con los mismos px el "05:00"
+//  sale casi el doble de ancho que con las demás. Este factor la iguala a las otras.
+const FACTOR_TAMANO_FUENTE = { 'Press Start 2P': 0.6 }
+
+//* Tamaño en px que se aplica al reloj según el tamaño elegido y la fuente que se usa
+function tamanoTextoReal(tamano, fuente) {
+	return Math.round(tamano * (FACTOR_TAMANO_FUENTE[fuente] || 1))
+}

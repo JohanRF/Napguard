@@ -1,5 +1,5 @@
 //? PRELOAD.JS - Puente entre main.js y las vistas
-const { contextBridge, ipcRenderer } = require("electron")
+const { contextBridge, ipcRenderer, webUtils } = require("electron")
 
 //* Crea un objeto llamado 'api' accesible desde timer.js como window.api
 contextBridge.exposeInMainWorld('api', {
@@ -24,12 +24,18 @@ contextBridge.exposeInMainWorld('api', {
 
 	// Avisa a main.js que se completó toda la sesión (notificación + traer ventana al frente)
 	sesionCompletada: () => ipcRenderer.send('sesion-completada'),
+	// Encoge la ventana a mini (siempre encima) o la devuelve a su tamaño normal
+	modoMini: (activar) => ipcRenderer.send('modo-mini', activar === true),
 
 	// Busca GIFs desde el proceso principal
 	buscarGiphy: (query, tipo) => ipcRenderer.invoke('buscar-giphy', { query, tipo }),
 
 	// Abre el explorador de archivos para elegir imagen
 	seleccionarImagenCustom: () => ipcRenderer.invoke('seleccionar-imagen-custom'),
+
+	// Guarda una imagen arrastrada desde el explorador (para "Mis imágenes").
+	// La ruta se saca aquí del archivo soltado, así la página no puede pedir copiar otra ruta
+	guardarImagenArrastrada: (archivo) => ipcRenderer.invoke('guardar-imagen-arrastrada', webUtils.getPathForFile(archivo)),
 
 	// Guarda una imagen custom copiándola a la carpeta de datos
 	guardarImagenCustom: (rutaOrigen) => ipcRenderer.invoke('guardar-imagen-custom', rutaOrigen),

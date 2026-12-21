@@ -47,8 +47,9 @@ function createWindow() {
 
 	//*Nueva ventana con tamaño y configuración definida
 	mainWin = new BrowserWindow({
-		width: 480,
+		width: 960,
 		height: 680,
+		useContentSize: true,   // 960×680 es el área del contenido, sin contar el marco
 		autoHideMenuBar:true,
 		resizable: false,
 		webPreferences: {
@@ -87,6 +88,33 @@ app.whenReady().then(()=>{
 
 //* Indica si la app corre en desarrollo (npm start) y no instalada
 ipcMain.handle('es-desarrollo', () => !app.isPackaged)
+
+//* Mini ventana: 340×200 siempre encima, en la esquina inferior derecha
+const TAMANO_NORMAL = { ancho: 960, alto: 680 }
+const TAMANO_MINI = { ancho: 340, alto: 200 }
+let posicionAntesDeMini = null
+
+ipcMain.on('modo-mini', (event, activar) => {
+	if (!mainWin || mainWin.isDestroyed()) return
+	const {screen} = require('electron')
+
+	if (activar) {
+		posicionAntesDeMini = mainWin.getPosition()
+		mainWin.setContentSize(TAMANO_MINI.ancho, TAMANO_MINI.alto)
+		mainWin.setAlwaysOnTop(true, 'floating')
+
+		// Esquina inferior derecha del área de trabajo (sin tapar la barra de tareas)
+		const area = screen.getDisplayMatching(mainWin.getBounds()).workArea
+		const [ancho, alto] = mainWin.getSize()
+		mainWin.setPosition(area.x + area.width - ancho - 16, area.y + area.height - alto - 16)
+	} else {
+		mainWin.setAlwaysOnTop(false)
+		mainWin.setContentSize(TAMANO_NORMAL.ancho, TAMANO_NORMAL.alto)
+		if (posicionAntesDeMini) mainWin.setPosition(...posicionAntesDeMini)
+		else mainWin.center()
+		posicionAntesDeMini = null
+	}
+})
 
 //*Escucha cuando timer.js quiere guardar la configuracion
 ipcMain.on('guardar-config', (event, config) =>{
@@ -306,6 +334,7 @@ if (!fs.existsSync(rutaCustom)) {
 
 const EXTENSIONES_IMAGEN = ['.png', '.jpg', '.jpeg', '.gif', '.webp']
 const MAX_BYTES_IMAGEN = 15 * 1024 * 1024 // 15 MB por imagen
+const MAX_IMAGENES_CUSTOM = 21 // mismo límite que muestra "Mis imágenes"
 
 // Última ruta que el usuario eligió en el explorador: es la única que se acepta copiar
 let rutaImagenElegida = null
@@ -332,10 +361,21 @@ ipcMain.handle('seleccionar-imagen-custom', async () => {
 
 // Copia la imagen elegida a la carpeta de datos
 ipcMain.handle('guardar-imagen-custom', async (event, rutaOrigen) => {
+    // Solo se copia lo que el usuario acaba de elegir en el explorador
+    if (typeof rutaOrigen !== 'string' || rutaOrigen !== rutaImagenElegida) return null
+    rutaImagenElegida = null
+    return copiarImagenCustom(rutaOrigen)
+})
+
+// Copia una imagen arrastrada a "Mis imágenes" (la ruta la saca preload del archivo soltado)
+ipcMain.handle('guardar-imagen-arrastrada', async (event, rutaOrigen) => {
+    if (typeof rutaOrigen !== 'string' || !rutaOrigen) return null
+    return copiarImagenCustom(rutaOrigen)
+})
+
+function copiarImagenCustom(rutaOrigen) {
     try {
-        // Solo se copia lo que el usuario acaba de elegir en el explorador
-        if (typeof rutaOrigen !== 'string' || rutaOrigen !== rutaImagenElegida) return null
-        rutaImagenElegida = null
+        if (fs.readdirSync(rutaCustom).length >= MAX_IMAGENES_CUSTOM) return null
 
         const extension = path.extname(rutaOrigen).toLowerCase()
         if (!EXTENSIONES_IMAGEN.includes(extension)) return null
@@ -349,7 +389,7 @@ ipcMain.handle('guardar-imagen-custom', async (event, rutaOrigen) => {
     } catch {
         return null
     }
-})
+}
 
 // Devuelve la lista de imágenes guardadas
 ipcMain.handle('obtener-imagenes-custom', () => {
