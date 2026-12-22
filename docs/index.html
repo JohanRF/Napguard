@@ -1,165 +1,221 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-theme="light">
 <head>
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<title>NapGuard — Tu Guardián del Descanso Productivo</title>
+	<title>NapGuard — Tu guardián del descanso productivo</title>
+	<meta name="description" content="NapGuard es un temporizador Pomodoro gratis para Windows: cuando toca descansar, cubre todos tus monitores con la imagen que elijas.">
+	<meta property="og:title" content="NapGuard">
+	<meta property="og:description" content="Temporizador Pomodoro gratis y de código abierto para Windows.">
+	<meta property="og:image" content="https://johanrf.github.io/Napguard/img/capt-1.png">
+	<link rel="icon" href="img/favicon.ico">
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-	<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+	<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Press+Start+2P&display=swap" rel="stylesheet">
 	<link rel="stylesheet" href="style.css">
-	<script src="https://kit.fontawesome.com/4e26a4ebf9.js" crossorigin="anonymous"></script>
+	<script>
+		// Aplica tema e idioma antes de pintar para evitar parpadeos
+		(function () {
+			var tema = localStorage.getItem('tema')
+			if (!tema) tema = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+			document.documentElement.dataset.theme = tema
+			var lang = localStorage.getItem('lang')
+			if (!lang) lang = (navigator.language || 'es').slice(0, 2) === 'en' ? 'en' : 'es'
+			document.documentElement.lang = lang
+		})()
+	</script>
 </head>
-<body class="light">
+<body>
 
-	<!-- NAVBAR -->
-	<nav class="navbar">
-		<span class="logo retro">Nap<span class="accent">Guard</span></span>
-		<div class="navControls">
-			<button id="btnTema" title="Cambiar tema">
-				<i id="iconoTema" class="fa-regular fa-moon"></i>
-			</button>
-			<a href="https://github.com/JohanRF/Napguard/releases/latest/download/NapGuard-Setup.exe" class="btnDescargar">
-                <i class="fa-solid fa-download"></i> Descargar
-            </a>
-		</div>
-	</nav>
-
-	<!-- HERO -->
-	<section class="hero">
-		<div class="heroBadge retro">Windows — Gratis — Open Source</div>
-		<h1>Tu guardián del <span class="accent">descanso</span> productivo</h1>
-		<p>App de concentración estilo Pomodoro que bloquea tu escritorio durante el descanso. Sin distracciones. Sin excusas.</p>
-		<div class="btnGroup">
-			<a href="https://github.com/JohanRF/Napguard/releases/latest/download/NapGuard-Setup.exe" class="btnPrimary">
-                <i class="fa-solid fa-download"></i> Descargar para Windows
-            </a>
-			<a href="https://github.com/JohanRF/Napguard" target="_blank" class="btnSecondary">
-				<i class="fa-brands fa-github"></i> Ver en GitHub
-			</a>
-		</div>
-	</section>
-
-	<!-- CAPTURAS -->
-	<section class="capturas">
-
-		<!-- Pantalla 1: Configuración -->
-		<div class="capturaCard">
-			<img src="img/settings.png" alt="Vista de configuración de NapGuard">
-			<p class="capturaLabel retro">Configura tu sesión</p>
-		</div>
-
-		<!-- Pantalla 2: Personaliza el blocker -->
-		<div class="capturaCard">
-			<div class="configBlockerPlaceholder">
-				<span class="cbLabel">Config</span>
-				<div class="cbTabs">
-					<div class="cbTab active">Fondo</div>
-					<div class="cbTab">Texto</div>
+	<!-- NAV -->
+	<header class="navWrap">
+		<nav class="nav">
+			<a href="#inicio" class="logo retro">Nap<span class="accent">Guard</span></a>
+			<div class="navLinks">
+				<a href="#como" class="navLink" data-i18n="nav.how">Cómo funciona</a>
+				<a href="#funciones" class="navLink" data-i18n="nav.features">Funciones</a>
+				<a href="#preguntas" class="navLink" data-i18n="nav.faq">Preguntas</a>
+				<div class="langSwitch" role="group" data-i18n-aria="aria.lang" aria-label="Idioma">
+					<button type="button" data-lang="es" lang="es">ES</button>
+					<button type="button" data-lang="en" lang="en">EN</button>
 				</div>
-				<span class="cbLabel" style="margin-top:4px">POSICIÓN</span>
-				<div class="cbGrid">
-					<div class="cbCell"></div>
-					<div class="cbCell"></div>
-					<div class="cbCell"></div>
-					<div class="cbCell"></div>
-					<div class="cbCell sel"></div>
-					<div class="cbCell"></div>
-					<div class="cbCell"></div>
-					<div class="cbCell"></div>
-					<div class="cbCell"></div>
+				<button type="button" id="btnTema" class="btnIcono" data-i18n-aria="aria.theme" aria-label="Cambiar tema">
+					<svg class="iconoLuna" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
+					<svg class="iconoSol" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+				</button>
+				<a href="#descargar" class="btnNav" data-i18n="nav.download">Descargar</a>
+			</div>
+		</nav>
+	</header>
+
+	<main>
+
+		<!-- HERO -->
+		<section id="inicio" class="hero">
+			<div class="heroTexto">
+				<span class="badge" data-i18n="hero.badge">Nuevo · versión 2.0.0 rediseñada</span>
+				<h1 data-i18n="hero.title">Concéntrate. Cuando toque descansar, NapGuard <span class="accent">tapa tu pantalla</span>.</h1>
+				<p class="lead" data-i18n="hero.lead">Un temporizador Pomodoro para Windows que no se deja ignorar: al llegar el descanso cubre todos tus monitores con la imagen que tú elijas, hasta que termine.</p>
+				<div class="btnGroup">
+					<a href="https://github.com/JohanRF/Napguard/releases/latest/download/NapGuard-Setup.exe" class="btnPrimary">
+						<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg>
+						<span data-i18n="hero.cta">Descargar para Windows</span>
+					</a>
+					<a href="https://github.com/JohanRF/Napguard" class="btnSecondary" data-i18n="hero.github">Ver en GitHub</a>
 				</div>
-				<div class="cbBottom"></div>
+				<p class="meta" data-i18n="hero.meta">Gratis y de código abierto · Windows 10 y 11 · Sin cuentas ni anuncios</p>
 			</div>
-			<p class="capturaLabel retro">Personaliza el blocker</p>
+
+			<div class="heroImagenes">
+				<img src="img/capt-1.png" width="960" height="681" class="capPrincipal" data-i18n-alt="alt.config" alt="Pantalla de configuración de NapGuard con los tiempos de concentración y descanso">
+				<img src="img/capt-8.png" width="1920" height="1080" class="capDescanso" data-i18n-alt="alt.break" alt="Pantalla de descanso con un reloj naranja y una imagen">
+			</div>
+		</section>
+
+		<!-- CÓMO FUNCIONA -->
+		<section id="como" class="bandaClara">
+			<div class="contenedor">
+				<div class="encabezado">
+					<span class="etiqueta retro" data-i18n="how.label">CÓMO FUNCIONA</span>
+					<h2 data-i18n="how.title">Tres pasos y el descanso deja de ser opcional</h2>
+				</div>
+				<div class="pasos">
+					<div class="paso">
+						<span class="pasoNum retro">1</span>
+						<h3 data-i18n="how.1t">Elige tus tiempos</h3>
+						<p data-i18n="how.1d">Minutos de concentración, de descanso y cuántos ciclos quieres. NapGuard te dice a qué hora terminas.</p>
+					</div>
+					<div class="paso">
+						<span class="pasoNum retro">2</span>
+						<h3 data-i18n="how.2t">Concéntrate a tu manera</h3>
+						<p data-i18n="how.2d">Oculta los números si el reloj te distrae, o deja una mini ventana siempre visible en una esquina.</p>
+					</div>
+					<div class="paso">
+						<span class="pasoNum retro verde">3</span>
+						<h3 data-i18n="how.3t">Descansa de verdad</h3>
+						<p data-i18n="how.3d">Llega el descanso y tus pantallas se cubren con tu GIF o imagen favorita. Vuelves cuando termina.</p>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<!-- FUNCIONES -->
+		<section id="funciones" class="contenedor funciones">
+			<div class="encabezado">
+				<span class="etiqueta retro" data-i18n="feat.label">NOVEDADES DE LA 2.0</span>
+				<h2 data-i18n="feat.title">Tu pantalla de descanso, diseñada por ti</h2>
+				<p class="lead" data-i18n="feat.lead">Un editor nuevo con vista previa en vivo: lo que ves es exactamente lo que aparecerá cuando toque descansar.</p>
+			</div>
+
+			<div class="editor">
+				<img src="img/capt-2.png" width="957" height="678" class="capEditor" loading="lazy" data-i18n-alt="alt.editor" alt="Editor de la pantalla de descanso con vista previa en vivo">
+				<ul class="listaEditor">
+					<li><strong data-i18n="feat.b1t">Vista previa en vivo</strong><span data-i18n="feat.b1d">Cada cambio se ve al instante, tal como saldrá en el descanso.</span></li>
+					<li><strong data-i18n="feat.b2t">Galería lista para usar</strong><span data-i18n="feat.b2d">Animales, anime y fútbol, para empezar sin buscar nada.</span></li>
+					<li><strong data-i18n="feat.b3t">Prueba antes de guardar</strong><span data-i18n="feat.b3d">Un botón muestra el descanso real durante 10 segundos.</span></li>
+				</ul>
+			</div>
+
+			<div class="figuras">
+				<figure>
+					<img src="img/capt-4.png" width="552" height="609" loading="lazy" data-i18n-alt="alt.gif" alt="Buscador de GIFs y stickers de GIPHY">
+					<figcaption><strong data-i18n="fig.gift">GIFs y stickers</strong><span data-i18n="fig.gifd">Búscalos en GIPHY sin salir de la app, con ideas para empezar.</span></figcaption>
+				</figure>
+				<figure>
+					<img src="img/capt-5.png" width="541" height="602" loading="lazy" data-i18n-alt="alt.mine" alt="Zona para arrastrar tus propias imágenes">
+					<figcaption><strong data-i18n="fig.minet">Tus propias imágenes</strong><span data-i18n="fig.mined">Arrástralas o elígelas desde tu equipo. Guarda hasta 21.</span></figcaption>
+				</figure>
+				<figure>
+					<img src="img/capt-6.png" width="541" height="607" loading="lazy" data-i18n-alt="alt.bg" alt="Opciones de fondo, posición y movimiento">
+					<figcaption><strong data-i18n="fig.bgt">Fondo y movimiento</strong><span data-i18n="fig.bgd">Color, opacidad, tamaño, posición y una imagen que se mueve.</span></figcaption>
+				</figure>
+				<figure>
+					<img src="img/capt-7.png" width="538" height="601" loading="lazy" data-i18n-alt="alt.clock" alt="Opciones de color, tamaño, fuente y posición del reloj">
+					<figcaption><strong data-i18n="fig.clockt">Reloj a tu estilo</strong><span data-i18n="fig.clockd">Seis fuentes, tus colores y nueve posiciones. Funciona sin internet.</span></figcaption>
+				</figure>
+			</div>
+
+			<div class="mini">
+				<div class="miniCard"><h3 data-i18n="mini.1t">Todos tus monitores</h3><p data-i18n="mini.1d">El descanso cubre cada pantalla conectada, no solo la principal.</p></div>
+				<div class="miniCard"><h3 data-i18n="mini.2t">Ocultar tiempo</h3><p data-i18n="mini.2d">El reloj sigue corriendo, pero sin números que mirar.</p></div>
+				<div class="miniCard"><h3 data-i18n="mini.3t">Mini ventana</h3><p data-i18n="mini.3d">Un temporizador pequeño que se queda encima de lo que haces.</p></div>
+				<div class="miniCard"><h3 data-i18n="mini.4t">Claro y oscuro</h3><p data-i18n="mini.4d">Elige el modo que mejor le va a tu escritorio.</p></div>
+			</div>
+		</section>
+
+		<!-- DESCARGA -->
+		<section id="descargar" class="descarga">
+			<div class="contenedor descargaInterior">
+				<div class="descargaTexto">
+					<h2 data-i18n="dl.title">Descarga NapGuard 2.0</h2>
+					<p><span data-i18n="dl.version">Versión</span> <span data-version>2.0.0</span> · <span data-i18n="dl.meta">Windows 10 y 11 · 120 MB · Gratis</span></p>
+				</div>
+				<div class="descargaAcciones">
+					<a href="https://github.com/JohanRF/Napguard/releases/latest/download/NapGuard-Setup.exe" class="btnPrimary grande">
+						<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg>
+						<span data-i18n="hero.cta">Descargar para Windows</span>
+					</a>
+					<a href="#smartscreen" class="enlaceAviso" data-i18n="dl.warn">¿Windows muestra un aviso al instalar?</a>
+				</div>
+			</div>
+		</section>
+
+		<!-- PREGUNTAS -->
+		<section id="preguntas" class="contenedor preguntas">
+			<div class="encabezado">
+				<span class="etiqueta retro" data-i18n="faq.label">PREGUNTAS</span>
+				<h2 data-i18n="faq.title">Antes de instalar</h2>
+			</div>
+			<div class="faqLista">
+				<details id="smartscreen">
+					<summary data-i18n="faq.q1">Windows dice "Windows protegió su PC". ¿Es seguro?</summary>
+					<p data-i18n="faq.a1">Sí. El aviso sale porque NapGuard es un proyecto independiente y el instalador no tiene firma digital de pago. Pulsa <strong>Más información</strong> y luego <strong>Ejecutar de todas formas</strong>. Descárgalo siempre desde esta página o desde GitHub.</p>
+				</details>
+				<details>
+					<summary data-i18n="faq.q2">¿Puedo saltarme el descanso?</summary>
+					<p data-i18n="faq.a2">La idea es que no. La pantalla de descanso tapa todo hasta que termina. Por seguridad, atajos del sistema como Ctrl+Alt+Supr siguen funcionando.</p>
+				</details>
+				<details>
+					<summary data-i18n="faq.q3">¿Mis datos salen de mi PC?</summary>
+					<p data-i18n="faq.a3">Tu configuración e imágenes se guardan solo en tu PC. Lo único que viaja a internet son tus búsquedas de GIFs, que se hacen en GIPHY.</p>
+				</details>
+				<details>
+					<summary data-i18n="faq.q4">¿Hay versión para Mac o Linux?</summary>
+					<p data-i18n="faq.a4">Por ahora solo Windows.</p>
+				</details>
+			</div>
+		</section>
+
+		<!-- EXTENSIÓN -->
+		<section class="contenedor extSeccion">
+			<div class="extension">
+				<div class="extTexto">
+					<h2 data-i18n="ext.title">También para Chrome</h2>
+					<p data-i18n="ext.lead">Bloquea pestañas que te distraen directamente desde tu navegador.</p>
+					<a href="zip/Napguard-Extension-Chrome-main.zip" class="btnOutline" download data-i18n="ext.btn">Descargar extensión (.zip)</a>
+				</div>
+				<ol class="extPasos">
+					<li data-i18n="ext.s1">Descomprime el <strong>.zip</strong> en una carpeta.</li>
+					<li data-i18n="ext.s2">Abre Chrome y ve a <strong>chrome://extensions</strong>.</li>
+					<li data-i18n="ext.s3">Activa el <strong>Modo de desarrollador</strong>, arriba a la derecha.</li>
+					<li data-i18n="ext.s4">Pulsa <strong>Cargar descomprimida</strong> y elige esa carpeta.</li>
+					<li data-i18n="ext.s5">Listo: la extensión aparece en tu barra de Chrome.</li>
+				</ol>
+			</div>
+		</section>
+
+	</main>
+
+	<!-- PIE -->
+	<footer class="pie">
+		<div class="pieInterior">
+			<span class="retro piLogo">Nap<span class="accent">Guard</span> v<span data-version>2.0.0</span></span>
+			<div class="pieEnlaces">
+				<span><span data-i18n="foot.made">Hecho por</span> <a href="https://github.com/JohanRF" target="_blank" rel="noopener">JohanRF</a></span>
+				<a href="https://github.com/JohanRF/Napguard" target="_blank" rel="noopener" data-i18n="foot.code">Código en GitHub</a>
+				<a href="https://github.com/JohanRF/Napguard/releases" target="_blank" rel="noopener" data-i18n="foot.old">Versiones anteriores</a>
+			</div>
 		</div>
-
-		<!-- Pantalla 3: Modo descanso -->
-		<div class="capturaCard">
-			<div class="blockerPlaceholder">
-				<div class="blockerTimer">05:00</div>
-				<span class="blockerLabel">MODO DESCANSO</span>
-			</div>
-			<p class="capturaLabel retro">Modo descanso</p>
-		</div>
-
-	</section>
-
-	<div class="divider"></div>
-
-	<!-- FEATURES -->
-	<section class="features">
-		<span class="sectionLabel retro">// FEATURES //</span>
-		<h2>Todo lo que necesitas para concentrarte</h2>
-
-		<div class="featGrid">
-
-			<div class="featCard">
-				<i class="fa-solid fa-lock"></i>
-				<h3>Bloqueo total</h3>
-				<p>Durante el descanso bloquea todo el escritorio — apps, navegador y juegos.</p>
-			</div>
-
-			<div class="featCard">
-				<i class="fa-solid fa-sliders"></i>
-				<h3>Configurable</h3>
-				<p>Tiempo de concentración, descanso y ciclos totalmente a tu gusto.</p>
-			</div>
-
-			<div class="featCard">
-				<i class="fa-solid fa-film"></i>
-				<h3>GIF / Sticker</h3>
-				<p>Busca y elige cualquier GIF o sticker via Giphy para tu pantalla de descanso.</p>
-			</div>
-
-			<div class="featCard">
-				<i class="fa-solid fa-image"></i>
-				<h3>Custom</h3>
-				<p>Sube tus propias imágenes, GIFs o stickers favoritos como fondo de descanso.</p>
-			</div>
-
-			<div class="featCard">
-				<i class="fa-solid fa-paintbrush"></i>
-				<h3>Diseña el blocker</h3>
-				<p>Personaliza color, difuminado, tamaño, posición y movimiento del blocker.</p>
-			</div>
-
-			<div class="featCard">
-				<i class="fa-solid fa-bell"></i>
-				<h3>Notificaciones</h3>
-				<p>Aviso del sistema al completar todos tus ciclos de concentración.</p>
-			</div>
-
-		</div>
-	</section>
-
-	<!-- EXTENSION -->
-	<section class="downloadSection">
-		<i class="fa-brands fa-chrome" style="font-size: 28px; color: var(--acento); margin-bottom: 0.8rem; display: block;"></i>
-		<h2>También tenemos extensión para Chrome</h2>
-		<p>Bloquea pestañas distractoras directamente desde tu navegador, sin instalar nada extra.</p>
-		<a href="zip/Napguard-Extension-Chrome-main.zip" class="btnPrimary" download>
-			<i class="fa-solid fa-download"></i> Descargar extensión (.zip)
-		</a>
-		<div class="extensionGuide">
-			<p class="extensionGuideTitle retro">¿Cómo instalarla?</p>
-			<ol>
-				<li><i class="fa-solid fa-file-zipper"></i> Descomprime el archivo <strong>.zip</strong> en una carpeta de tu elección.</li>
-				<li><i class="fa-brands fa-chrome"></i> Abre Chrome y ve a <strong>chrome://extensions</strong></li>
-				<li><i class="fa-solid fa-toggle-on"></i> Activa el <strong>Modo desarrollador</strong> (esquina superior derecha).</li>
-				<li><i class="fa-solid fa-folder-open"></i> Haz clic en <strong>"Cargar descomprimida"</strong> y selecciona la carpeta que descomprimiste.</li>
-				<li><i class="fa-solid fa-circle-check"></i> ¡Listo! La extensión aparecerá en tu barra de Chrome.</li>
-			</ol>
-		</div>
-	</section>
-
-	<!-- FOOTER -->
-	<footer class="footer">
-		<span>Hecho por <a href="https://github.com/JohanRF" target="_blank">JohanRF</a></span>
-		<span>·</span>
-		<a href="https://github.com/JohanRF/Napguard" target="_blank">GitHub</a>
-		<span>·</span>
-		<span>NapGuard v2.0.0</span>
 	</footer>
 
 	<script src="script.js"></script>
