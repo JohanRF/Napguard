@@ -18,6 +18,9 @@
       "target": "nsis",
       "icon": "src/assets/images/napguard.ico"
     },
+    "nsis": {
+      "artifactName": "NapGuard-Setup.${ext}"
+    },
     "files": [
       "main.js",
       "preload.js",
